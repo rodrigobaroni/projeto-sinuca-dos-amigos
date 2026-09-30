@@ -20,6 +20,12 @@ Levantado em 2026-08-20:
 
 É um espelho útil de produção: dá para reproduzir bugs de verdade sem tocar nos dados da galera.
 
+## Migrations aplicadas só aqui
+- `20260930_add_user_roles` (commit [[2026-09-30 9bea6d6 - papeis-e-rpcs-1a|9bea6d6]]), aplicada em 2026-09-30, 2x. Cria `profiles`, helpers e 20 RPCs; **não altera policy nenhuma**, então o app atual segue funcionando. **Não está em produção.** Ver [[2026-09-30 - Retomada AUTH-01 passo 1a]].
+
+## Contas de teste (AUTH-01)
+Três contas com profile, uma por papel: `hml-admin@example.com` (`admin`), `hml-gestor@example.com` (`gestor_partida`), `hml-membro@example.com` (`membro`). Senhas em `~/.config/sinuca-hml-test/accounts.json`, **fora do repo e do vault**. Harness que as usa: `vault/Registro/anexos/AUTH-01-1a-testes/hml-rpcs.mjs`.
+
 ## Saúde dos dados
 Nenhuma anomalia estrutural:
 

@@ -2,7 +2,7 @@
 tags: [registro, sessão, plano, segurança]
 data: 2026-09-30
 card: AUTH-01
-status: fase-1a-aprovada-aguardando-commit-e-qa
+status: fase-1b-implementada-aguardando-revisao
 versão-do-plano: v3
 ---
 # 2026-09-30 — Plano do AUTH-01 (login por usuário e papéis)
@@ -281,13 +281,39 @@ O Prumo reproduziu as corridas de novo, de forma independente, no Postgres de te
 - Migration e corpo do `schema.sql` idênticos; migration aplicada 2x e `schema.sql` aplicado 2x passaram; 168/168 testes.
 - Fixtures do Prumo removidos; nenhum arquivo alterado por ele.
 
-**Próximo passo:** Rack commita a Fase 1a (diff limpo, só migration + `schema.sql`), Efeito testa em hml chamando cada RPC com os 3 papéis contra a matriz. Só depois se abre a Fase 1b.
+**Commits:** [[2026-09-30 9bea6d6 - papeis-e-rpcs-1a]] e [[2026-09-30 fe6d327 - mcp-supabase-hml]] (main, sem push). **Aplicada em HML** em 2026-09-30 pelo Tabela, 116/116 nas RPCs, nenhum bug (ver [[2026-09-30 - Retomada AUTH-01 passo 1a]]). Não aplicada em produção. **Próximo passo:** QA do Efeito em HML. Só depois se abre a Fase 1b.
+
+## QA do Efeito — Fase 1a em HML: ✅ APROVADO (2026-09-30)
+
+> [!success] APROVADO, 1 achado menor (virou card) e 1 observação
+> Commit `9bea6d6` aplicado no HML. Regressão completa do app atual, regra nova do índice único e spot check de papéis passaram. Nenhum código alterado, nada commitado, MCP de produção não usado. Relatório completo foi ao Pessoal; aqui fica o que importa para o histórico.
+
+**Ambiente:** `npm run dev:hml`, portais Preview Desktop (1120x929) e Preview Mobile (391x846). Conferido por *performance entries* que **todas** as chamadas foram ao projeto de HML, nenhuma a produção. Suíte 168/168.
+
+**O que foi verificado e passou:**
+- **Regressão do app atual** (mobile 390 como referência, desktop deslogado em paralelo): leitura deslogada de ranking geral/duplas, perfil, records e regras; ranking do dia 12h-12h; login do painel com a conta de teste admin; partida 1x1 completa (definir grupos, bolas, desfazer com log renumerado, castigo, falta trunfo, vitória, perdedor de volta à fila); duplo toque em finalizar gera 1 partida e 1 `match_finished`; partida 2x2 com `winner_id` nulo e os dois perdedores de volta à fila; cancelar e apagar partida (1x1 e 2x2) com a outra aba refletindo via realtime sem reload; jogador novo/editar/nome vazio; desativar e reativar mesa refletindo no select do formulário; presença "foi embora" e "chegou" preservando `arrived_at`. Console limpo nos dois portais.
+- **Escrita deslogada direto na REST:** delete/update em `matches` e `pool_tables` = 0 linhas; insert em `players`/`attendance`/`audit_logs` = 42501; select em `profiles` = permission denied. Leitura pública segue ok (a Fase 2 ainda não entrou).
+- **Índice único `lower(btrim(name))`:** na mesma aba, variações de caixa e espaços não criam duplicata (o `addPlayer` devolve o existente, comportamento atual); editar para nome de outro jogador dá a mensagem de sempre; insert duplicado direto na REST como admin recebe `23505 players_name_lower_idx`.
+- **Spot check de papéis** (script próprio do Efeito, sem reusar o harness do Tabela): membro leva `papel_insuficiente` em `iniciar_partida`, `registrar_bola`, `criar_jogador`, `marcar_chegada`; gestor inicia e cancela partida, mas leva `papel_insuficiente` em `apagar_partida`, `criar_jogador` e `ativar_mesa`. `profiles` com 4 contas (2 admin, 1 gestor, 1 membro).
+- **Limpeza:** jogadores, partidas, presenças de teste removidos; estado final igual ao inicial (413 partidas, 2 ao vivo pré-existentes de 15/09 preservadas). Ficaram só as linhas de `audit_logs` dos testes. Uma partida iniciada por engano pelo script foi cancelada em menos de 1 minuto.
+
+**Achado A — MENOR, virou card `QA-01` (entra no 1b):** quando a lista local de jogadores está desatualizada (`players` não tem realtime; jogador criado em outra aba), cadastrar ou renomear com variação de caixa passa pela checagem do client e o banco barra com mensagem crua: `Erro: duplicate key value violates unique constraint "players_name_lower_idx"`. Esperado: "Já existe um jogador com esse nome". Onde: `src/App.jsx:236-241` (`addPlayer`) e `src/App.jsx:254-258` (`updatePlayer`) não traduzem `23505` como `src/components/TablesAdmin.jsx:6-11` já faz para mesa. Antes da migration esse cenário criava jogador duplicado, então é **melhoria, não regressão**.
+
+**Observação B (não é da 1a, sem regressão em uso real):** a trava de duplo clique do "Iniciar partida" é por estado React (`src/views/AdminView.jsx:406` e `:591`). Com 3 cliques síncronos no mesmo tick, só via script, foram criadas 3 partidas ao vivo; com duplo toque real (120 ms) criou 1 só. O [[AUD-07 Duplo clique cria partida duplicada|AUD-07]] continua coberto para toque humano. Fica registrado caso queiram reforçar no banco no 1b/1c.
+
+**Não coberto:** virada de madrugada (partida às 02h contando no dia anterior). É lógica 100% do client (`gameDayKey`), não tocada pela migration; o `game_day` do reenfileiramento no servidor só entra em uso no 1b. **Testar no QA do 1b.**
+
+**Fase 1a concluída.** Próximo: Mira/Tabela abrem a Fase 1b (client migra escritas para RPC), com o card `QA-01` dentro.
 
 ## Linha do tempo
 - **2026-09-30** — card criado pelo Súmula; Mira fecha a v1 e envia ao Pessoal; conflito de leitura pública sinalizado.
 - **2026-09-30** — rodadas de revisão geram a v3 (6 furos corrigidos). Rodrigo aprova e fecha as decisões F2, F5, F6, F7, F8 e o SELECT de `profiles`.
 - **2026-09-30** — adendo: Tabela encontra 3 lacunas de assinatura (`registrar_bola`, `registrar_falta`, `finalizar_partida`); Mira confere contra o código e aprova. Assinaturas exatas registradas acima. Tabela implementa a **Fase 1a** na árvore (migration + `schema.sql`, sem commit).
 - **2026-09-30** — Prumo revisa a 1a: **BLOQUEADO** por dois bugs de concorrência (`set_user_role` pode zerar os admins; `criar_jogador` duplica por caixa).
-- **2026-09-30** — Tabela corrige (advisory lock + `ultimo_admin`; índice único em `lower(btrim(name))`). Prumo reconfere: **APROVADO**. Aguarda commit do Rack e QA do Efeito.
+- **2026-09-30** — Tabela corrige (advisory lock + `ultimo_admin`; índice único em `lower(btrim(name))`). Prumo reconfere: **APROVADO**.
+- **2026-09-30** — Rack commita a 1a em `9bea6d6` ([[2026-09-30 9bea6d6 - papeis-e-rpcs-1a]]) e o MCP de hml em `fe6d327`.
+- **2026-09-30** — Tabela aplica a migration no HML (2x) e testa contra o banco real: 116/116, 4/4 sem profile, realtime ok, app atual ok. Nenhum bug. Não aplicada em produção.
+- **2026-09-30** — QA do Efeito em HML: **APROVADO**. 1 achado menor (`QA-01`, tradução do 23505 em jogador) e 1 observação (trava de duplo clique por estado React). **Fase 1a concluída.**
+- **2026-09-30** — Tabela implementa a Fase 1b na árvore, sem commit: ver [[2026-09-30 - Fase 1b client migra para RPC]]. Aguarda Prumo, Efeito e Rack.
 
 Relacionado: [[AUTH-01 Login por usuário e papéis]] · [[AUD-01 Cadastro aberto concede escrita total]] · [[Segurança e RLS]] · [[Modelo de Dados]] · [[Kanban]] · [[Diario de Trabalho]]

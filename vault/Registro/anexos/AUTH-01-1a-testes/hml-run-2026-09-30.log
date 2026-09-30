@@ -1,0 +1,121 @@
+logins ok: admin=2cdf74fa-1944-4aad-bbbc-1b0ad32cd54b gestor=b9a1e1d2-a72a-4da3-8a29-8d75747e4a0f membro=009b8cc2-ab84-43d5-ae78-db390f12b9d1
+game_day hoje = 2026-09-30
+ok   anon: leitura publica players intacta
+ok   anon: select profiles negado -> 42501 permission denied for table profiles
+ok   anon: has_role negado -> 42501 permission denied for function has_role
+ok   anon: criar_jogador negado -> 42501 permission denied for function criar_jogador
+ok   anon: iniciar_partida negado -> 42501 permission denied for function iniciar_partida
+ok   anon: registrar_bola negado -> 42501 permission denied for function registrar_bola
+ok   anon: set_user_role negado -> 42501 permission denied for function set_user_role
+ok   anon: escrita direta players barrada (policy antiga) -> 42501 new row violates row-level security policy for table "players"
+ok   anon: helper interno _registrar_auditoria inacessivel -> 42501 permission denied for function _registrar_auditoria
+ok   trigger: contas novas nasceram membro
+ok   papel inexistente no has_role -> P0001 papel_invalido
+ok   authenticated: helper interno _registrar_auditoria inacessivel -> 42501 permission denied for function _registrar_auditoria
+ok   admin: criar_jogador P1
+ok   admin: criar_jogador P2
+ok   admin: criar_jogador P3
+ok   admin: criar_jogador P4
+ok   admin: criar_jogador P5
+ok   admin: criar_jogador P6
+ok   admin: criar_jogador duplicado por caixa devolve existente
+ok   admin: criar_jogador vazio -> P0001 nome_vazio
+ok   admin: editar_jogador
+ok   admin: editar_jogador para nome existente (23505) -> 23505 jogador_ja_existe
+ok   admin: set_user_role proprio -> P0001 nao_pode_alterar_proprio_papel
+ok   admin: set_user_role invalido -> P0001 papel_invalido
+ok   admin: set_user_role sem profile -> P0001 perfil_inexistente
+ok   admin: promove gestor a gestor_partida
+ok   admin: rebaixar o unico outro admin? (ultimo_admin so se fosse o ultimo)
+ok   admin: criar_mesa
+ok   admin: criar_mesa duplicada (23505) -> 23505 mesa_ja_existe
+ok   admin: editar_mesa mantem sort_order
+ok   admin: ativar_mesa false
+ok   admin: apagar_mesa
+ok   admin: apagar_mesa inexistente -> P0001 mesa_inexistente
+ok   admin: marcar_chegada P4
+ok   admin: marcar_chegada dia invalido -> P0001 dia_invalido
+ok   admin: marcar_saida P4
+ok   admin: marcar_saida sem presenca -> P0001 presenca_inexistente
+ok   admin: le todos os profiles
+ok   membro: claim_player P1
+ok   membro: claim_player P1 de novo (idempotente)
+ok   membro: claim_player P2 ja vinculado -> P0001 ja_vinculado
+ok   membro: skip_player_claim
+ok   membro: le todos os profiles
+ok   membro: update direto do proprio role negado (grant revogado) -> 42501 permission denied for table profiles
+ok   membro: continua membro apos tentativa
+ok   membro: criar_jogador negado -> 42501 papel_insuficiente
+ok   membro: editar_jogador negado -> 42501 papel_insuficiente
+ok   membro: criar_mesa negado -> 42501 papel_insuficiente
+ok   membro: iniciar_partida negado -> 42501 papel_insuficiente
+ok   membro: marcar_chegada negado -> 42501 papel_insuficiente
+ok   membro: set_user_role negado -> 42501 papel_insuficiente
+ok   membro: admin_set_player_link negado -> 42501 papel_insuficiente
+ok   membro: apagar_partida negado -> 42501 papel_insuficiente
+ok   membro: cancelar_partida negado -> 42501 papel_insuficiente
+ok   membro: insert direto em players segue liberado (1a aditiva)
+ok   membro: insert direto duplicado por caixa barrado pelo indice novo -> 23505 duplicate key value violates unique constraint "players_name_lower_idx"
+ok   membro: update direto em pool_tables segue liberado
+ok   membro: insert direto em audit_logs segue liberado
+ok   gestor: criar_jogador negado -> 42501 papel_insuficiente
+ok   gestor: criar_mesa negado -> 42501 papel_insuficiente
+ok   gestor: ativar_mesa negado -> 42501 papel_insuficiente
+ok   gestor: marcar_chegada negado -> 42501 papel_insuficiente
+ok   gestor: set_user_role negado -> 42501 papel_insuficiente
+ok   gestor: iniciar 1x1 mesmo jogador -> P0001 jogadores_invalidos
+ok   gestor: iniciar 1x1 com dupla -> P0001 dupla_invalida
+ok   gestor: iniciar modo invalido -> P0001 modo_invalido
+ok   gestor: iniciar quebra fora -> P0001 quebra_invalida
+ok   gestor: iniciar mesa inexistente -> P0001 mesa_inexistente
+realtime subscribed: true
+ok   gestor: iniciar_partida L1 (played_at retroativo, mesa 1)
+ok   gestor: L1 live, quebra=A, played_at, ball_log vazio
+ok   gestor: registrar_bola 3 por P2
+ok   gestor: registrar_bola 5 brk por P3
+ok   gestor: bola repetida -> P0001 bola_ja_anotada
+ok   gestor: bola 16 -> P0001 bola_invalida
+ok   gestor: bola 07 -> P0001 bola_invalida
+ok   gestor: tipo invalido -> P0001 tipo_invalido
+ok   gestor: motivo invalido -> P0001 motivo_invalido
+ok   gestor: jogador fora da partida -> P0001 jogador_fora_da_partida
+ok   gestor: registrar_falta sem motivo -> P0001 motivo_invalido
+ok   gestor: registrar_falta 9 oponente -> type foul
+ok   gestor: registrar 11
+ok   gestor: remover_bola indice 0 renumera
+ok   gestor: remover_bola indice fora -> P0001 indice_invalido
+ok   gestor: remover_bola indice negativo -> P0001 indice_invalido
+ok   gestor: desfazer_jogada remove a ultima
+ok   gestor: castigo incompleto -> P0001 castigo_incompleto
+ok   gestor: lado invalido -> P0001 lado_invalido
+ok   gestor: finalizar com castigo (bola 9 por P2 vencedor -> pot trunfo)
+ok   gestor: perdedor P3 voltou pra fila (attendance hoje, left_at null)
+ok   gestor: finalizar de novo -> P0001 partida_nao_ao_vivo
+ok   gestor: registrar em partida finalizada -> P0001 partida_nao_ao_vivo
+ok   gestor: apagar_partida negado -> 42501 papel_insuficiente
+ok   gestor: iniciar L2 (P4 x P5)
+ok   gestor: castigo por perdedor vira foul trunfo
+ok   gestor: 2x2 dupla com repetido -> P0001 jogadores_invalidos
+ok   gestor: 2x2 player_a fora da dupla -> P0001 dupla_invalida
+ok   gestor: iniciar 2x2 D1
+ok   gestor: finalizar 2x2 lado a, winner_id nulo
+ok   gestor: 2x2 P4 (foi embora) nao voltou; P5 voltou
+ok   audit: requeued so P5 no match_finished de D1
+ok   gestor: iniciar L3
+ok   gestor: cancelar_partida L3
+ok   gestor: cancelar de novo -> P0001 partida_inexistente
+ok   admin: iniciar L4 (admin herda gestor)
+ok   admin: apagar partida ao vivo -> P0001 partida_nao_finalizada
+ok   admin: cancelar_partida L4
+ok   admin: apagar_partida L1 finalizada
+ok   admin: admin_set_player_link P1 para gestor (ocupado pelo membro) -> P0001 jogador_indisponivel
+ok   admin: desvincula membro
+ok   admin: vincula gestor a P1
+ok   gestor: claim_player de jogador ja vinculado a outro -> P0001 jogador_indisponivel
+ok   membro: claim_player inexistente -> P0001 jogador_inexistente
+ok   admin: desvincula gestor (limpeza)
+ok   audit: linhas das RPCs tem actor_id e actor_email do JWT
+ok   audit: acoes de bola assinadas pelo gestor
+ok   realtime: eventos de matches chegaram ao anon (INSERT/UPDATE/DELETE via RPC)
+
+116 PASS, 0 FAIL

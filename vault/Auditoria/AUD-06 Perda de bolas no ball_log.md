@@ -1,12 +1,19 @@
 ---
 tags: [auditoria, achado]
 severidade: ALTO
-status: parcial
+status: resolvido-no-1b-pendente-1c
 ---
 # AUD-06 — Perda de bolas no `ball_log` (last-write-wins)
 
 > [!success] Parcial em 2026-08-20
 > `serialize()` em `LiveMatchPanel` (`AdminView.jsx`) impede escritas concorrentes de `ball_log` no **mesmo cliente** — resolve o duplo toque (item 1 da correção abaixo). **Não resolve** duas mesas anotando a mesma partida ao mesmo tempo: continua precisando da escrita atômica no banco (item 2, função SQL `append_ball`). Ficou de fora conscientemente. Ainda não commitado. Ver [[2026-08-20 - Correções da auditoria de 20-08]].
+
+> [!success] Resolvido por construção na Fase 1b do AUTH-01 (2026-09-30, ainda sem commit)
+> Com o 1b, a **única** escrita de `ball_log` pelo web client é via RPC (`registrar_bola`, `remover_bola`, `desfazer_jogada`, `finalizar_partida`), e cada uma trava a partida com `for update` em `_partida_ao_vivo` e faz o append/remoção **sobre a linha travada**, no servidor. O client não manda mais o array inteiro. Isso é o item 2 da correção abaixo, na forma de RPC em vez de `append_ball`.
+>
+> **Só vira fechado de verdade na Fase 1c**, quando a policy antiga de UPDATE direto em `matches` sair: até lá, um client antigo em cache ou qualquer sessão logada gravando direto na tabela ainda pode sobrescrever.
+>
+> **Prova:** `vault/Registro/anexos/AUTH-01-1a-testes/conc-ball-log.sh <schema.sql>` (Postgres 18 local na porta 54329, com o `stub.sql` da mesma pasta). Duas sessões com JWT de gestores diferentes: T1 chama `registrar_bola(3)` e segura a transação 1,2 s, T2 chama `registrar_bola(5)` no meio, log final `1:3, 2:5` (a segunda esperou o lock e anexou sobre a linha já com a 3). Depois T3 `remover_bola(3)` segurando e T4 `registrar_bola(7)` no meio, resultado `1:5, 2:7` renumerado. 4 linhas de auditoria, uma por ação, cada uma com o ator certo. PASS contra o `schema.sql` da árvore. Não cobre iOS porque o iOS não escreve em `matches`, só clipes. Ver [[2026-09-30 - Fase 1b client migra para RPC]].
 
 **Severidade:** 🟠 ALTO · **Onde:** `src/views/AdminView.jsx:729-732`, `src/services/supabaseRepository.js:64`
 
@@ -53,4 +60,4 @@ Chamada por `sb.rpc("append_ball", { match_id, entry })`. O `n` passa a ser deri
 
 O item 1 sozinho já cobre o caso mais frequente.
 
-Relacionado: [[Partida ao Vivo]] · [[Serviços e Supabase]] · [[Tempo Real]]
+Relacionado: [[Partida ao Vivo]] · [[Serviços e Supabase]] · [[Tempo Real]] · [[2026-09-30 - Fase 1b client migra para RPC]] · [[AUTH-01 Login por usuário e papéis]]

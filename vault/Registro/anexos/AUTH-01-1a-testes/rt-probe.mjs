@@ -1,0 +1,25 @@
+import { createClient } from "@supabase/supabase-js";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path";
+const cfg = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".config/sinuca-hml-test/accounts.json"), "utf8"));
+const mk = () => createClient(cfg.url, cfg.anon, { auth: { persistSession: false, autoRefreshToken: false } });
+const anon = mk(); const auth = mk();
+const { data: s, error } = await auth.auth.signInWithPassword(cfg.accounts.admin); if (error) throw error;
+const log = (who) => (p) => console.log(new Date().toISOString(), who, p.table, p.eventType, p.new?.id || p.old?.id || "");
+const sub = (c, who, table) => new Promise((res) => {
+  const ch = c.channel(`${who}-${table}`).on("postgres_changes", { event: "*", schema: "public", table }, log(who));
+  const t = setTimeout(() => res({ ch, status: "TIMEOUT" }), 10000);
+  ch.subscribe((status, err) => { console.log(who, table, "status:", status, err?.message || ""); if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR") { clearTimeout(t); res({ ch, status }); } });
+});
+const chans = [];
+for (const [c, who] of [[anon, "anon"], [auth, "admin"]]) for (const t of ["matches", "pool_tables", "attendance"]) chans.push((await sub(c, who, t)).ch);
+console.log("--- escrita direta: update pool_tables Mesa 1 (admin)");
+await auth.from("pool_tables").update({ sort_order: 1 }).eq("name", "Mesa 1");
+await new Promise((r) => setTimeout(r, 4000));
+console.log("--- RPC: iniciar + cancelar partida (admin)");
+const { data: ps } = await auth.from("players").select("id").ilike("name", "ZZ Teste 1a%").limit(2);
+const { data: started, error: e1 } = await auth.rpc("iniciar_partida", { p_mode: "1x1", p_player_a: ps[0].id, p_player_b: ps[1].id }); if (e1) throw e1; const mid = started.id;
+await new Promise((r) => setTimeout(r, 4000));
+await auth.rpc("cancelar_partida", { p_match_id: mid });
+await new Promise((r) => setTimeout(r, 6000));
+for (const ch of chans) await ch.unsubscribe();
+process.exit(0);
