@@ -248,8 +248,6 @@ export function AdminSettings({ settings, onSettingsChange, adminUser, auditLog,
                 addTable={queue?.addTable}
                 updateTable={queue?.updateTable}
                 deleteTable={queue?.deleteTable}
-                adminUser={adminUser}
-                auditLog={auditLog}
                 showToast={showToast}
                 requestConfirm={requestConfirm}
               />

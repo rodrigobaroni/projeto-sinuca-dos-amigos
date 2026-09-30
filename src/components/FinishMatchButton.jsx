@@ -1,36 +1,33 @@
 import { useState } from "react";
-import { finishMatchPatch, matchMode, matchPlayerIds, matchSides, sideLabel } from "../domain/match.js";
+import { matchMode, matchSides, sideLabel } from "../domain/match.js";
 
 // "Definir vencedor" usado tanto no painel de partida simples quanto (com a
 // flag finishFromPanel) no card da lista de partidas ao vivo. Com a flag
 // ligada, isso tambem finaliza um 1x1 com anotacao de bolas ativa sem passar
 // pelo fluxo de bola de castigo (finishWithPenalty) - e intencional, um
 // override administrativo direto para quem quer resolver tudo pelo painel.
-export function FinishMatchButton({ match, playerName, persistMatch, auditLog, adminUser, showToast, onFinished, buttonClassName }) {
+//
+// finishMatch (App.jsx) chama a RPC finalizar_partida, que fecha a partida,
+// grava o log com o actor do JWT e devolve o perdedor pra fila na mesma
+// transacao - por isso nao ha mais auditLog nem enfileiramento aqui.
+export function FinishMatchButton({ match, playerName, finishMatch, showToast, onFinished, buttonClassName }) {
   const [selectingWinner, setSelectingWinner] = useState(false);
   // Trava anti-duplo-clique local - nao resolve dois admins decidindo
   // vencedores opostos em dispositivos diferentes, so evita que o mesmo toque
-  // grave a partida duas vezes.
+  // grave a partida duas vezes (a RPC recusa a segunda: partida_nao_ao_vivo).
   const [finishing, setFinishing] = useState(false);
 
   const finish = async (side) => {
     if (finishing) return;
     setFinishing(true);
     try {
-      const ok = await persistMatch(match.id, finishMatchPatch(match, side));
-      // persistMatch ja mostrou o toast de erro e recarregou o estado; sem o
+      const ok = await finishMatch(match, side);
+      // finishMatch ja mostrou o toast de erro e recarregou o estado; sem o
       // sinal de sucesso a gente daria a partida como resolvida mesmo com a
       // escrita tendo falhado no Supabase.
       if (!ok) return;
       const winnerLabel = sideLabel(match, side, playerName);
       const loserSide = side === "a" ? "b" : "a";
-      await auditLog?.({
-        action: "match_finished",
-        entityType: "match",
-        entityId: match.id,
-        message: `${adminUser?.email || "admin"} definiu ${winnerLabel} como vencedor da partida ${sideLabel(match, "a", playerName)} x ${sideLabel(match, "b", playerName)}`,
-        metadata: { match, winnerSide: side, winnerName: winnerLabel, players: matchPlayerIds(match).map(playerName) },
-      });
       onFinished?.({
         match,
         winnerSide: side,

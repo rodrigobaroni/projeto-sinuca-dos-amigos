@@ -125,12 +125,18 @@ begin
   end if;
 end $$;
 
+-- clock_timestamp(), nao now(): updated_at e a versao que o client compara
+-- (upsertBy newerBy, src/domain/match.js). now() e o inicio da transacao e
+-- nao e causal - quem esperou o lock da linha commitava por ultimo com
+-- carimbo menor (achado do Prumo, AUTH-01 1b). clock_timestamp() roda no
+-- trigger, ja com o lock, entao e monotonico por linha.
 create or replace function touch_matches_updated_at()
 returns trigger
 language plpgsql
+set search_path = public, pg_temp
 as $$
 begin
-  new.updated_at = now();
+  new.updated_at = clock_timestamp();
   return new;
 end;
 $$;
@@ -233,12 +239,15 @@ alter table matches add column if not exists table_id uuid references pool_table
 
 create index if not exists matches_table_id_idx on matches (table_id);
 
+-- Mesma regra de touch_matches_updated_at: clock_timestamp() para a versao
+-- ser monotonica por linha (pool_tables, attendance e profiles).
 create or replace function touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = public, pg_temp
 as $$
 begin
-  new.updated_at = now();
+  new.updated_at = clock_timestamp();
   return new;
 end;
 $$;
@@ -1122,6 +1131,14 @@ $$;
 
 -- ------------------------------------------------------ partida ao vivo
 
+-- ------------------------------------------------------ uma partida ao vivo por mesa
+create unique index if not exists matches_table_live_idx
+  on public.matches (table_id)
+  where status = 'live';
+
+-- ------------------------------------------------------ iniciar_partida -> matches
+drop function if exists public.iniciar_partida(text, uuid, uuid, uuid[], uuid[], uuid, uuid, timestamptz);
+
 -- Espelha o insert do StartMatchPanel (AdminView.jsx): no 2x2 as duplas vao
 -- em team_a/team_b e player_a/player_b sao os primeiros de cada dupla.
 -- p_played_at existe porque o painel permite lancar partida retroativa.
@@ -1135,7 +1152,7 @@ create or replace function public.iniciar_partida(
   p_breaker_id uuid default null,
   p_played_at timestamptz default now()
 )
-returns uuid
+returns public.matches
 language plpgsql
 security definer
 set search_path = public, pg_temp
@@ -1182,23 +1199,30 @@ begin
     raise exception 'mesa_inexistente';
   end if;
 
-  insert into public.matches (
-    mode, player_a, player_b, breaker_id, team_a, team_b, table_id, played_at, ball_log, status
-  )
-  values (
-    v_mode, p_player_a, p_player_b, v_breaker,
-    case when v_mode = '2x2' then to_jsonb(p_team_a) end,
-    case when v_mode = '2x2' then to_jsonb(p_team_b) end,
-    p_table_id, coalesce(p_played_at, now()), '[]'::jsonb, 'live'
-  )
-  returning * into v_match;
+  -- matches_table_live_idx: duas partidas ao vivo na mesma mesa caem aqui,
+  -- inclusive as que chegam na mesma fracao de segundo (a checagem "mesa
+  -- livre" do client nao enxerga a outra a tempo).
+  begin
+    insert into public.matches (
+      mode, player_a, player_b, breaker_id, team_a, team_b, table_id, played_at, ball_log, status
+    )
+    values (
+      v_mode, p_player_a, p_player_b, v_breaker,
+      case when v_mode = '2x2' then to_jsonb(p_team_a) end,
+      case when v_mode = '2x2' then to_jsonb(p_team_b) end,
+      p_table_id, coalesce(p_played_at, now()), '[]'::jsonb, 'live'
+    )
+    returning * into v_match;
+  exception when unique_violation then
+    raise exception 'mesa_ocupada' using errcode = '23505';
+  end;
 
   perform public._registrar_auditoria(
     'match_started', 'match', v_match.id::text,
     public._ator_email() || ' iniciou a partida ' || public._rotulo_partida(v_match),
     jsonb_build_object('match', to_jsonb(v_match), 'players', public._nomes_partida(v_match))
   );
-  return v_match.id;
+  return v_match;
 end;
 $$;
 
@@ -1294,8 +1318,14 @@ begin
 end;
 $$;
 
--- p_entry_index e base 0, igual ao indice do array no client (undoEntry).
-create or replace function public.remover_bola(p_match_id uuid, p_entry_index integer)
+-- ------------------------------------------------------ remover_bola por valor
+drop function if exists public.remover_bola(uuid, integer);
+
+-- p_ball e o valor da bola ('1'..'15'), a mesma chave que o client usa para
+-- achar a entrada (Number(entry.ball)). Entradas antigas nao numericas
+-- ('branca') nao sao alcancaveis por aqui - nunca sao criadas por
+-- registrar_bola, so existem em partidas anteriores as RPCs.
+create or replace function public.remover_bola(p_match_id uuid, p_ball text)
 returns public.matches
 language plpgsql
 security definer
@@ -1305,27 +1335,36 @@ declare
   v_match public.matches;
   v_log jsonb;
   v_removed jsonb;
+  v_index integer;
 begin
   perform public.require_role('gestor_partida');
 
   v_match := public._partida_ao_vivo(p_match_id);
-  v_log := coalesce(v_match.ball_log, '[]'::jsonb);
 
-  if p_entry_index is null or p_entry_index < 0 or p_entry_index >= jsonb_array_length(v_log) then
-    raise exception 'indice_invalido';
+  if p_ball is null or p_ball !~ '^([1-9]|1[0-5])$' then
+    raise exception 'bola_invalida';
   end if;
-  v_removed := v_log -> p_entry_index;
+
+  v_log := coalesce(v_match.ball_log, '[]'::jsonb);
+  select entry, (ord - 1)::integer into v_removed, v_index
+    from jsonb_array_elements(v_log) with ordinality as t(entry, ord)
+   where entry ->> 'ball' ~ '^\d+$' and (entry ->> 'ball')::integer = p_ball::integer
+   order by ord
+   limit 1;
+  if not found then
+    raise exception 'bola_nao_encontrada';
+  end if;
 
   update public.matches
-     set ball_log = public._renumerar_log(v_log - p_entry_index)
+     set ball_log = public._renumerar_log(v_log - v_index)
    where id = p_match_id
    returning * into v_match;
 
   perform public._registrar_auditoria(
     'ball_removed', 'match', p_match_id::text,
-    public._ator_email() || ' removeu a bola ' || coalesce(v_removed ->> 'ball', '?')
+    public._ator_email() || ' removeu a bola ' || p_ball
       || ' da partida ' || public._rotulo_partida(v_match),
-    jsonb_build_object('matchId', p_match_id, 'ball', v_removed ->> 'ball', 'removedEntry', v_removed,
+    jsonb_build_object('matchId', p_match_id, 'ball', p_ball, 'removedEntry', v_removed,
                        'players', public._nomes_partida(v_match))
   );
   return v_match;
@@ -1571,7 +1610,7 @@ revoke execute on function public.marcar_saida(uuid, text) from public, anon;
 revoke execute on function public.iniciar_partida(text, uuid, uuid, uuid[], uuid[], uuid, uuid, timestamptz) from public, anon;
 revoke execute on function public.registrar_bola(uuid, text, uuid, text, text, boolean) from public, anon;
 revoke execute on function public.registrar_falta(uuid, text, uuid, text) from public, anon;
-revoke execute on function public.remover_bola(uuid, integer) from public, anon;
+revoke execute on function public.remover_bola(uuid, text) from public, anon;
 revoke execute on function public.desfazer_jogada(uuid) from public, anon;
 revoke execute on function public.finalizar_partida(uuid, text, text, uuid) from public, anon;
 revoke execute on function public.cancelar_partida(uuid) from public, anon;
@@ -1594,7 +1633,7 @@ grant execute on function public.marcar_saida(uuid, text) to authenticated;
 grant execute on function public.iniciar_partida(text, uuid, uuid, uuid[], uuid[], uuid, uuid, timestamptz) to authenticated;
 grant execute on function public.registrar_bola(uuid, text, uuid, text, text, boolean) to authenticated;
 grant execute on function public.registrar_falta(uuid, text, uuid, text) to authenticated;
-grant execute on function public.remover_bola(uuid, integer) to authenticated;
+grant execute on function public.remover_bola(uuid, text) to authenticated;
 grant execute on function public.desfazer_jogada(uuid) to authenticated;
 grant execute on function public.finalizar_partida(uuid, text, text, uuid) to authenticated;
 grant execute on function public.cancelar_partida(uuid) to authenticated;

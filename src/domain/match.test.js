@@ -46,6 +46,56 @@ describe("upsertMatch", () => {
   });
 });
 
+// AUTH-01 1b: a mesma partida chega pela resposta HTTP da RPC e pelo realtime.
+describe("upsertMatch com versão (updated_at)", () => {
+  const t = (minute) => `2026-06-25T20:${minute}:00.000Z`;
+
+  // O caso do Prumo: registrar_bola confirma, a resposta R1 (live, t1)
+  // atrasa; outro gestor finaliza e o realtime entrega R2 (finished, t2);
+  // R1 chega depois e NÃO pode ressuscitar a partida.
+  it("resposta atrasada (live/t1) não sobrescreve o realtime mais novo (finished/t2)", () => {
+    const r2 = { id: "1", played_at: at("10"), status: "finished", winner_side: "a", ball_log: [{ n: 1 }, { n: 2 }], updated_at: t("05") };
+    const r1 = { id: "1", played_at: at("10"), status: "live", winner_side: null, ball_log: [{ n: 1 }], updated_at: t("01") };
+    const next = upsertMatch(upsertMatch([], r2), r1);
+
+    expect(next).toEqual([r2]);
+  });
+
+  it("na ordem natural (t1 depois t2) a mais nova vence normalmente", () => {
+    const r1 = { id: "1", played_at: at("10"), status: "live", updated_at: t("01") };
+    const r2 = { id: "1", played_at: at("10"), status: "finished", updated_at: t("05") };
+    const next = upsertMatch(upsertMatch([], r1), r2);
+
+    expect(next).toEqual([r2]);
+  });
+
+  // O patch otimista do client não mexe em updated_at: a linha do servidor
+  // (sempre com updated_at >= o que o client tinha) prevalece sobre ele.
+  it("a linha do servidor prevalece sobre o patch otimista, que mantém o updated_at antigo", () => {
+    const local = { id: "1", played_at: at("10"), status: "live", ball_log: [], updated_at: t("00") };
+    const otimista = { ...local, ball_log: [{ n: 1, ball: "3" }] };
+    const servidor = { ...local, ball_log: [{ n: 1, ball: "3", by: "p", type: "pot" }], updated_at: t("01") };
+    const next = upsertMatch([otimista], servidor);
+
+    expect(next).toEqual([servidor]);
+  });
+
+  it("empate de updated_at substitui (a resposta do próprio comando que acabou de gravar)", () => {
+    const antes = { id: "1", played_at: at("10"), ball_log: [], updated_at: t("01") };
+    const resposta = { id: "1", played_at: at("10"), ball_log: [{ n: 1 }], updated_at: t("01") };
+
+    expect(upsertMatch([antes], resposta)).toEqual([resposta]);
+  });
+
+  // Compatibilidade: linhas sem updated_at (estado antigo, testes acima)
+  // continuam sendo substituídas - não há versão pra preservar.
+  it("sem updated_at no existente, a linha que chega substitui como antes", () => {
+    const next = upsertMatch([{ id: "1", played_at: at("10"), status: "live" }], { id: "1", played_at: at("10"), status: "finished", updated_at: t("01") });
+
+    expect(next[0].status).toBe("finished");
+  });
+});
+
 describe("addMatchIfAbsent", () => {
   it("adiciona quando o id ainda não está presente", () => {
     const next = addMatchIfAbsent([{ id: "1", played_at: at("10") }], { id: "2", played_at: at("11") });

@@ -105,3 +105,23 @@ describe("playedAtISO", () => {
     expect(primeira).not.toBe(segunda);
   });
 });
+
+// AUTH-01 passo 1b: o servidor tem a mesma regra em public._game_day
+// (docs/migrations/20260930_add_user_roles.sql), usada por finalizar_partida
+// pra reenfileirar o perdedor. Os 7 pontos abaixo foram rodados no HML com
+//   select public._game_day(ts) from unnest(array[...]::timestamptz[]) as ts;
+// e o resultado tem de bater com este teste. Se um dos dois mudar, muda o
+// outro junto.
+describe("gameDayKey bate com public._game_day do banco", () => {
+  it.each([
+    ["2026-10-01T11:59:00-03:00", "2026-09-30"],
+    ["2026-10-01T12:00:00-03:00", "2026-10-01"],
+    ["2026-10-01T12:01:00-03:00", "2026-10-01"],
+    ["2026-10-01T23:59:00-03:00", "2026-10-01"],
+    ["2026-10-02T00:01:00-03:00", "2026-10-01"],
+    ["2026-10-02T01:59:00-03:00", "2026-10-01"],
+    ["2026-10-02T02:00:00-03:00", "2026-10-01"],
+  ])("%s -> %s", (ts, esperado) => {
+    expect(gameDayKey(ts)).toBe(esperado);
+  });
+});

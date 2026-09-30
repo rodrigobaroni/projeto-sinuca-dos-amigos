@@ -33,12 +33,13 @@ function isAtLeastAsNew(row, existing, field) {
   return rowTime >= existingTime;
 }
 
-// Sem `newerBy`: a linha que chega substitui sempre. Vale para matches, onde
-// startMatch é sempre INSERT com id inédito e o realtime é a única fonte de
-// updates - não há duas escritas concorrentes na mesma linha para comparar.
+// Sem `newerBy`: a linha que chega substitui sempre. Hoje nenhuma tabela com
+// realtime usa esse modo: matches passou a comparar por updated_at no 1b
+// (ver upsertMatch), quando a resposta HTTP da RPC virou um segundo canal
+// da mesma linha ao lado do realtime.
 //
-// Com `newerBy` (ex.: "updated_at", presente em pool_tables e attendance,
-// que têm trigger de updated_at): só substitui se a linha que chega for
+// Com `newerBy` (ex.: "updated_at", presente em matches, pool_tables e
+// attendance, que têm trigger de updated_at): só substitui se a linha que chega for
 // igual ou mais nova que a existente nesse campo. Isso resolve as duas
 // ordens de chegada possíveis quando a mesma linha pode aparecer duas vezes
 // por dois canais - resposta HTTP do próprio comando e evento de realtime -
