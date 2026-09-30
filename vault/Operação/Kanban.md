@@ -20,6 +20,7 @@ kanban-plugin: board
 
 ## QA
 
+- [ ] AUTH-01 — Fase 1a (migration de papéis + 19 RPCs) APROVADA pelo Prumo na reconferência de 2026-09-30. Falta: Rack commitar e Efeito testar as RPCs em hml com os 3 papéis contra a matriz — [[AUTH-01 Login por usuário e papéis]]
 - [ ] MESA-03 — QA do grid e do seletor de mesa no painel logado, contra hml, antes do push de 6fc6ad8/790f1ce — [[2026-09-15 - Cards MESA-01 MESA-02 MESA-03]]
 
 ## Concluído
