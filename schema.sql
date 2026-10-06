@@ -1576,26 +1576,6 @@ begin
 end;
 $$;
 
--- ------------------------------------------------------ configuracoes (1c-a)
--- So o LOG de "configuracao alterada" passa pelo servidor; as configuracoes
--- em si continuam no localStorage (AUD-08). Ultima escrita direta do client
--- que sobrava depois do 1b. Ver docs/migrations/20260930_add_registrar_configuracao.sql.
-create or replace function public.registrar_configuracao(p_key text, p_value jsonb, p_settings jsonb)
-returns void
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  perform public.require_role('admin');
-  perform public._registrar_auditoria(
-    'settings_updated', 'settings', p_key,
-    public._ator_email() || ' alterou ' || coalesce(p_key, 'configuração'),
-    jsonb_build_object('key', p_key, 'value', p_value, 'settings', p_settings)
-  );
-end;
-$$;
-
 -- ================================================================== grants
 
 -- Helpers internos e trigger: ninguem de fora chama.
@@ -1635,7 +1615,6 @@ revoke execute on function public.desfazer_jogada(uuid) from public, anon;
 revoke execute on function public.finalizar_partida(uuid, text, text, uuid) from public, anon;
 revoke execute on function public.cancelar_partida(uuid) from public, anon;
 revoke execute on function public.apagar_partida(uuid) from public, anon;
-revoke execute on function public.registrar_configuracao(text, jsonb, jsonb) from public, anon;
 
 grant execute on function public.has_role(text) to authenticated;
 grant execute on function public.require_role(text) to authenticated;
@@ -1659,7 +1638,6 @@ grant execute on function public.desfazer_jogada(uuid) to authenticated;
 grant execute on function public.finalizar_partida(uuid, text, text, uuid) to authenticated;
 grant execute on function public.cancelar_partida(uuid) to authenticated;
 grant execute on function public.apagar_partida(uuid) to authenticated;
-grant execute on function public.registrar_configuracao(text, jsonb, jsonb) to authenticated;
 
 -- ================================================================== backfill
 -- Contas que ja existem viram admin: hoje toda conta autenticada ja tem
