@@ -19,13 +19,6 @@ import { fetchAllRows } from "./fetchAllRows.js";
 // real de inserção, então ele desempata de verdade; id fica por último, só
 // para fechar a ordem total.
 export function createRepository(sb) {
-  // supabase.rpc devolve { data, error } como o resto do client; aqui vira
-  // throw, que é o contrato de todo método de escrita deste repositório.
-  const rpc = async (name, args) => {
-    const { data, error } = await sb.rpc(name, args);
-    if (error) throw error;
-    return data;
-  };
   return {
     async loadScoreboard() {
       const [{ data: players, error: playersError }, { data: matches, error: matchesError }] = await Promise.all([
@@ -84,85 +77,38 @@ export function createRepository(sb) {
       return data || [];
     },
 
-    // Única escrita direta que sobra no 1b: o log de "configuração alterada"
-    // (AdminSettings), que não tem RPC porque as configurações vivem no
-    // localStorage (AUD-08). Vale até o passo 1c fechar a policy de insert.
     async createAuditLog(entry) {
       const { data, error } = await sb.from("audit_logs").insert(entry).select().single();
       if (error) throw error;
       return data;
     },
 
-    // ------------------------------------------------------------ escritas
-    // Toda escrita de domínio passa por RPC (AUTH-01 passo 1b): a permissão
-    // e a auditoria moram no banco (require_role + _registrar_auditoria),
-    // então o client não grava mais audit_logs nem toca nas tabelas direto.
-    // Cada RPC devolve a linha resultante, que quem chama aplica no estado
-    // local do mesmo jeito que aplicava a resposta do insert/update.
-
     async addPlayer(name) {
-      return rpc("criar_jogador", { p_nome: name });
+      const { data, error } = await sb.from("players").insert({ name }).select().single();
+      if (error) throw error;
+      return data;
     },
 
-    async updatePlayer(id, name) {
-      return rpc("editar_jogador", { p_player_id: id, p_nome: name });
+    async updatePlayer(id, patch) {
+      const { data, error } = await sb.from("players").update(patch).eq("id", id).select().single();
+      if (error) throw error;
+      return data;
     },
 
-    // Mesmo payload que o StartMatchPanel montava para o insert; a RPC
-    // recusa mesa ocupada (mesa_ocupada, índice matches_table_live_idx).
-    async startMatch({ mode, player_a, player_b, breaker_id, team_a, team_b, table_id, played_at }) {
-      return rpc("iniciar_partida", {
-        p_mode: mode,
-        p_player_a: player_a,
-        p_player_b: player_b,
-        p_team_a: team_a ?? null,
-        p_team_b: team_b ?? null,
-        p_table_id: table_id ?? null,
-        p_breaker_id: breaker_id ?? null,
-        p_played_at: played_at,
-      });
+    async startMatch(match) {
+      const { data, error } = await sb.from("matches").insert(match).select().single();
+      if (error) throw error;
+      return data;
     },
 
-    async logBall({ matchId, ball, playerId, type = "pot", reason = null, brk = false }) {
-      return rpc("registrar_bola", {
-        p_match_id: matchId,
-        p_ball: String(ball),
-        p_player_id: playerId,
-        p_type: type,
-        p_reason: reason || null,
-        p_brk: Boolean(brk),
-      });
-    },
-
-    async logFoul({ matchId, ball, playerId, reason }) {
-      return rpc("registrar_falta", { p_match_id: matchId, p_ball: String(ball), p_player_id: playerId, p_reason: reason });
-    },
-
-    // Por VALOR da bola, não por índice: o índice local pode estar velho
-    // (outro gestor anotou no meio) e removeria a entrada errada. Ver a
-    // migration 20260930_rpc_ajustes_1b.
-    async removeBall({ matchId, ball }) {
-      return rpc("remover_bola", { p_match_id: matchId, p_ball: String(ball) });
-    },
-
-    // Com penaltyBall/penaltyBy é o fluxo da bola de castigo; sem, só fecha.
-    // O reenfileiramento do perdedor acontece dentro da RPC.
-    async finishMatch({ matchId, winnerSide, penaltyBall = null, penaltyBy = null }) {
-      return rpc("finalizar_partida", {
-        p_match_id: matchId,
-        p_winner_side: winnerSide,
-        p_penalty_ball: penaltyBall == null ? null : String(penaltyBall),
-        p_penalty_by: penaltyBy ?? null,
-      });
-    },
-
-    // Partida ao vivo se descarta (gestor); histórico se apaga (admin).
-    async cancelMatch(id) {
-      await rpc("cancelar_partida", { p_match_id: id });
+    async updateMatch(id, patch) {
+      const { error } = await sb.from("matches").update(patch).eq("id", id);
+      if (error) throw error;
     },
 
     async deleteMatch(id) {
-      await rpc("apagar_partida", { p_match_id: id });
+      const { error } = await sb.from("matches").delete().eq("id", id);
+      if (error) throw error;
     },
 
     async signIn(email, password) {
@@ -217,32 +163,61 @@ export function createRepository(sb) {
       }
     },
 
-    // Chegou / voltou: a RPC faz o upsert que limpa left_at e recarimba
-    // enqueued_at com o relógio do banco (não mais o do aparelho - AUD-06).
-    // "Perdeu e volta" não passa mais por aqui: finalizar_partida reenfileira
-    // o perdedor na mesma transação.
-    async markArrival({ gameDay, playerId }) {
-      return rpc("marcar_chegada", { p_player_id: playerId, p_game_day: gameDay });
+    // Primitivo único para chegou / voltou / perdeu-e-volta: upsert com
+    // left_at: null sempre limpa "foi embora", e enqueued_at novo sempre
+    // manda pro fim da fila - os três casos da spec caem nesse um caminho.
+    // arrived_at fica FORA do payload de propósito: o PostgREST só atualiza
+    // as colunas presentes, então no conflito o arrived_at original (a
+    // chegada de fato) é preservado; só no insert novo o default do banco
+    // (now()) entra em jogo.
+    // enqueued_at é carimbado aqui no cliente porque não há como expressar
+    // "set enqueued_at = now()" via PostgREST sem uma função RPC - custo
+    // aceito e documentado junto do AUD-06 (relógios dessincronizados podem
+    // inverter duas posições por alguns segundos).
+    // enqueuedAt é parâmetro (não sempre new Date()) para o chamador poder
+    // carimbar vários jogadores com timestamps distintos - ver enqueuePlayers
+    // no useQueue, que garante ordem determinística entre os dois perdedores
+    // de um 2x2.
+    async enqueuePlayer({ gameDay, playerId, enqueuedAt = new Date().toISOString() }) {
+      const { data, error } = await sb
+        .from("attendance")
+        .upsert(
+          { game_day: gameDay, player_id: playerId, enqueued_at: enqueuedAt, left_at: null },
+          { onConflict: "game_day,player_id" },
+        )
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
     },
 
     async markDeparture({ gameDay, playerId }) {
-      return rpc("marcar_saida", { p_player_id: playerId, p_game_day: gameDay });
+      const { data, error } = await sb
+        .from("attendance")
+        .update({ left_at: new Date().toISOString() })
+        .eq("game_day", gameDay)
+        .eq("player_id", playerId)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
     },
 
     async addPoolTable(name) {
-      return rpc("criar_mesa", { p_nome: name });
+      const { data, error } = await sb.from("pool_tables").insert({ name }).select().single();
+      if (error) throw error;
+      return data;
     },
 
-    // O patch do TablesAdmin vem com um campo só por ação (renomear ou
-    // ligar/desligar), e cada um tem a sua RPC.
     async updatePoolTable(id, patch) {
-      if ("active" in patch) return rpc("ativar_mesa", { p_mesa_id: id, p_active: Boolean(patch.active) });
-      if ("name" in patch) return rpc("editar_mesa", { p_mesa_id: id, p_nome: patch.name, p_sort_order: patch.sort_order ?? null });
-      throw new Error("updatePoolTable: patch sem name nem active");
+      const { data, error } = await sb.from("pool_tables").update(patch).eq("id", id).select().single();
+      if (error) throw error;
+      return data;
     },
 
     async deletePoolTable(id) {
-      await rpc("apagar_mesa", { p_mesa_id: id });
+      const { error } = await sb.from("pool_tables").delete().eq("id", id);
+      if (error) throw error;
     },
 
     onPoolTablesChange(callback) {

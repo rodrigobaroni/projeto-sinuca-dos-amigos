@@ -1,12 +1,22 @@
 import { useState } from "react";
-import { friendlyError } from "../services/rpcErrors.js";
+
+// O índice único de pool_tables (lower(btrim(name))) barra nome duplicado no
+// banco - aqui só traduzimos o erro do Postgres (23505) pra mensagem amigável,
+// como updatePlayer faz para jogador duplicado.
+function isDuplicateTableNameError(error) {
+  return error?.code === "23505" || /duplicate key|unique constraint/i.test(error?.message || "");
+}
+
+function tableNameErrorMessage(error) {
+  return isDuplicateTableNameError(error) ? "Já existe uma mesa com esse nome" : `Erro: ${error.message}`;
+}
 
 // CRUD de mesas da noite, reaproveitando a interação do PlayerAdmin (input +
 // adicionar, edição inline com Enter/Escape) mais o interruptor de ativa e o
-// "Remover" via requestConfirm. Nome duplicado vem do banco como
-// mesa_ja_existe (ou 23505 cru da pool_tables_name_idx) e o dicionário de
-// erros traduz. O log de auditoria é gravado pela própria RPC.
-export function TablesAdmin({ tables, addTable, updateTable, deleteTable, showToast, requestConfirm }) {
+// "Remover" via requestConfirm. Presença não é auditada aqui (é a fila que já
+// mostra isso na tela); mesa é fato da noite e entra no log como o resto do
+// cadastro.
+export function TablesAdmin({ tables, addTable, updateTable, deleteTable, adminUser, auditLog, showToast, requestConfirm }) {
   const [name, setName] = useState("");
   const [editingId, setEditingId] = useState("");
   const [editingName, setEditingName] = useState("");
@@ -18,9 +28,16 @@ export function TablesAdmin({ tables, addTable, updateTable, deleteTable, showTo
     try {
       const table = await addTable(cleanName);
       setName("");
+      await auditLog?.({
+        action: "table_created",
+        entityType: "pool_table",
+        entityId: table.id,
+        message: `${adminUser?.email || "admin"} criou a mesa ${table.name}`,
+        metadata: { table },
+      });
       showToast(`${table.name} criada`);
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(tableNameErrorMessage(error));
     }
   };
 
@@ -39,9 +56,16 @@ export function TablesAdmin({ tables, addTable, updateTable, deleteTable, showTo
       setSavingId(table.id);
       const updated = await updateTable(table.id, { name: cleanName });
       cancelEditing();
+      await auditLog?.({
+        action: "table_updated",
+        entityType: "pool_table",
+        entityId: updated.id,
+        message: `${adminUser?.email || "admin"} renomeou a mesa ${table.name} para ${updated.name}`,
+        metadata: { table: updated, previousName: table.name },
+      });
       showToast(`${updated.name} atualizada`);
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(tableNameErrorMessage(error));
     } finally {
       setSavingId("");
     }
@@ -50,9 +74,16 @@ export function TablesAdmin({ tables, addTable, updateTable, deleteTable, showTo
   const toggleActive = async (table) => {
     try {
       const updated = await updateTable(table.id, { active: !table.active });
+      await auditLog?.({
+        action: "table_updated",
+        entityType: "pool_table",
+        entityId: updated.id,
+        message: `${adminUser?.email || "admin"} ${updated.active ? "ativou" : "desativou"} a mesa ${updated.name}`,
+        metadata: { table: updated },
+      });
       showToast(updated.active ? `${updated.name} ativada` : `${updated.name} desativada`);
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(`Erro: ${error.message}`);
     }
   };
 
@@ -65,9 +96,16 @@ export function TablesAdmin({ tables, addTable, updateTable, deleteTable, showTo
     if (!confirmed) return;
     try {
       await deleteTable(table.id);
+      await auditLog?.({
+        action: "table_deleted",
+        entityType: "pool_table",
+        entityId: table.id,
+        message: `${adminUser?.email || "admin"} removeu a mesa ${table.name}`,
+        metadata: { table },
+      });
       showToast("Mesa removida");
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(`Erro: ${error.message}`);
     }
   };
 

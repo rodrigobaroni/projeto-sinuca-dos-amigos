@@ -4,10 +4,9 @@ import { ConfirmDialog, Sheet, Toast } from "./components/layout.jsx";
 import { PlayerPickerModal } from "./components/PlayerPickerModal.jsx";
 import { MatchSheet, PlayerSheet } from "./components/sheets.jsx";
 import { NAV } from "./constants.js";
-import { finishMatchPatch, upsertMatch } from "./domain/match.js";
+import { upsertMatch } from "./domain/match.js";
 import { computeDoublesStats, computeStats, rankedFrom } from "./domain/stats.js";
 import { useQueue } from "./hooks/useQueue.js";
-import { friendlyError } from "./services/rpcErrors.js";
 import { createRepository } from "./services/supabaseRepository.js";
 import { AdminView } from "./views/AdminView.jsx";
 import { MatchesView } from "./views/MatchesView.jsx";
@@ -131,9 +130,8 @@ export function App({ supabaseClient }) {
     return repo.onMatchesChange(({ eventType, new: newRow, old: oldRow }) => {
       setMatches((items) => {
         if (eventType === "DELETE") return items.filter((match) => match.id !== oldRow.id);
-        // upsertMatch compara updated_at: um evento fora de ordem (ou uma
-        // resposta de RPC atrasada, ver matchRpc) nao regride a partida. O
-        // admin pode lancar uma partida retroativa; upsertMatch reordena.
+        // A linha que chega do realtime e sempre a verdade mais recente (o
+        // admin pode lancar uma partida retroativa; upsertMatch reordena).
         return upsertMatch(items, newRow);
       });
     });
@@ -148,9 +146,6 @@ export function App({ supabaseClient }) {
     }
   };
 
-  // Só resta um chamador: settings_updated (AdminSettings). Todas as outras
-  // ações gravam o log dentro da própria RPC, com actor do JWT - o client não
-  // assina mais log em nome de ninguém (AUTH-01 passo 1b).
   const auditLog = async ({ action, entityType, entityId, message, metadata = {} }) => {
     const actor = adminUser || { id: null, email: "admin" };
     const localEntry = {
@@ -183,27 +178,17 @@ export function App({ supabaseClient }) {
     }
   };
 
-  // Escrita de partida via RPC com UI otimista: aplica o patch local no
-  // render do clique, chama a RPC e troca pela linha que o servidor devolveu
-  // (a verdade: n renumerado, ended_at do banco, etc). Devolve a linha ou
-  // false - quem chama só segue (fila, toast) com o sinal de sucesso.
-  // A troca passa por upsertMatch, que compara updated_at: se o realtime já
-  // entregou uma versão mais nova (outro gestor finalizou enquanto esta
-  // resposta atrasava), a resposta atrasada é descartada em vez de reviver a
-  // partida. O patch otimista não muda updated_at, então nunca ganha da
-  // linha do servidor.
-  const matchRpc = async (id, optimisticPatch, call) => {
+  const persistMatch = async (id, patch) => {
     // Capturado ANTES do patch otimista, a partir do matches que ja esta no
     // closure - nao de dentro do updater funcional, pra nao colocar efeito
     // colateral numa funcao que o StrictMode invoca duas vezes.
     const previous = matches.find((match) => match.id === id);
-    if (optimisticPatch) setMatches((items) => items.map((match) => (match.id === id ? { ...match, ...optimisticPatch } : match)));
+    setMatches((items) => items.map((match) => (match.id === id ? { ...match, ...patch } : match)));
     try {
-      const row = await call();
-      if (row) setMatches((items) => upsertMatch(items, row));
-      return row || true;
-    } catch (rpcError) {
-      showToast(friendlyError(rpcError));
+      await repo.updateMatch(id, patch);
+      return true;
+    } catch (updateError) {
+      showToast(`Erro: ${updateError.message}`);
       // Reverte o patch otimista antes do reload. O patch otimista e aplicado
       // no mesmo render do clique, entao um patch como o de finishMatchPatch
       // (status: "finished") tira a partida de liveMatches na hora - o card do
@@ -211,23 +196,16 @@ export function App({ supabaseClient }) {
       // inerente a UI otimista e acontece tambem no caminho de sucesso. O que
       // a reversao faz e, na falha, devolver a partida pra liveMatches ja no
       // commit do catch, em vez de so quando o load chegar do servidor: o
-      // card reaparece rapido e pronto pra nova tentativa. O
+      // card reaparece rapido e pronto pra nova tentativa. Isso vale pro
+      // fluxo de um admin so - dois admins gravando a mesma partida ao mesmo
+      // tempo continua sendo o AUD-06, fora do alcance daqui. O
       // load({ silent: true }) que vem depois so cobre divergencia do estado
-      // local com o banco por outro motivo (outro gestor mexeu na partida).
+      // local com o banco por outro motivo.
       if (previous) setMatches((items) => items.map((match) => (match.id === id ? previous : match)));
       await load({ silent: true });
       return false;
     }
   };
-
-  // Um caminho só para os três pontos que finalizam partida (card do painel,
-  // partida simples e bola de castigo). O perdedor volta pra fila dentro da
-  // própria RPC, na mesma transação - o client não enfileira mais ninguém.
-  const finishMatch = (match, side, penalty = null) => matchRpc(
-    match.id,
-    finishMatchPatch(match, side),
-    () => repo.finishMatch({ matchId: match.id, winnerSide: side, penaltyBall: penalty?.ball ?? null, penaltyBy: penalty?.by ?? null }),
-  );
 
   const deleteMatch = async (matchId) => {
     const confirmed = await requestConfirm({
@@ -236,28 +214,40 @@ export function App({ supabaseClient }) {
       confirmLabel: "Apagar",
     });
     if (!confirmed) return;
+    const deleted = matches.find((item) => item.id === matchId);
     setMatches((items) => items.filter((match) => match.id !== matchId));
     try {
       await repo.deleteMatch(matchId);
     } catch (deleteError) {
-      showToast(friendlyError(deleteError));
+      showToast(`Erro: ${deleteError.message}`);
       await load();
       return;
     }
     setSheet(null);
+    await auditLog({
+      action: "match_deleted",
+      entityType: "match",
+      entityId: matchId,
+      message: `${adminUser?.email || "admin"} apagou a partida ${playerName(deleted?.player_a)} x ${playerName(deleted?.player_b)}`,
+      metadata: { match: deleted, players: [playerName(deleted?.player_a), playerName(deleted?.player_b)] },
+    });
     showToast("Partida apagada");
   };
 
-  // A RPC devolve o jogador existente quando o nome (sem caixa) já está
-  // cadastrado, igual a checagem local abaixo - comportamento aceito como já
-  // era antes da RPC (fora de escopo do 1b avisar "já existia").
   const addPlayer = async (name) => {
     const cleanName = name.trim();
     if (!cleanName) throw new Error("Digite um nome");
     const existing = players.find((player) => player.name.toLowerCase() === cleanName.toLowerCase());
     if (existing) return existing;
     const player = await repo.addPlayer(cleanName);
-    setPlayers((items) => [...items.filter((item) => item.id !== player.id), player].sort((a, b) => a.name.localeCompare(b.name)));
+    setPlayers((items) => [...items, player].sort((a, b) => a.name.localeCompare(b.name)));
+    await auditLog({
+      action: "player_created",
+      entityType: "player",
+      entityId: player.id,
+      message: `${adminUser?.email || "admin"} adicionou o jogador ${player.name}`,
+      metadata: { player },
+    });
     return player;
   };
 
@@ -266,8 +256,15 @@ export function App({ supabaseClient }) {
     if (!cleanName) throw new Error("Digite um nome");
     const existing = players.find((player) => player.id !== id && player.name.toLowerCase() === cleanName.toLowerCase());
     if (existing) throw new Error("Já existe um jogador com esse nome");
-    const player = await repo.updatePlayer(id, cleanName);
+    const player = await repo.updatePlayer(id, { name: cleanName });
     setPlayers((items) => items.map((item) => (item.id === id ? player : item)).sort((a, b) => a.name.localeCompare(b.name)));
+    await auditLog({
+      action: "player_updated",
+      entityType: "player",
+      entityId: player.id,
+      message: `${adminUser?.email || "admin"} alterou o jogador para ${player.name}`,
+      metadata: { player, previousName: players.find((item) => item.id === id)?.name },
+    });
     return player;
   };
 
@@ -301,7 +298,7 @@ export function App({ supabaseClient }) {
   else if (current === "partidas") content = <MatchesView finished={finished} liveMatches={liveMatches} clips={clips} isAdmin={isAdmin} playerById={playerById} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} go={go} />;
   else if (current === "records") content = <RecordsView players={players} finished={finished} stats={stats} />;
   else if (current === "regras") content = <RulesView />;
-  else content = <AdminView repo={repo} isAdmin={isAdmin} setIsAdmin={setIsAdmin} adminUser={adminUser} auditLogs={auditLogs} auditLog={auditLog} refreshAuditLogs={refreshAuditLogs} players={players} addPlayer={addPlayer} updatePlayer={updatePlayer} liveMatches={liveMatches} finished={finished} currentPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} playerName={playerName} matchRpc={matchRpc} finishMatch={finishMatch} setMatches={setMatches} load={load} showToast={showToast} requestConfirm={requestConfirm} queue={queue} />;
+  else content = <AdminView repo={repo} isAdmin={isAdmin} setIsAdmin={setIsAdmin} adminUser={adminUser} auditLogs={auditLogs} auditLog={auditLog} refreshAuditLogs={refreshAuditLogs} players={players} addPlayer={addPlayer} updatePlayer={updatePlayer} liveMatches={liveMatches} finished={finished} currentPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} playerName={playerName} persistMatch={persistMatch} setMatches={setMatches} load={load} showToast={showToast} requestConfirm={requestConfirm} queue={queue} />;
 
   return (
     <>

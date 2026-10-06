@@ -7,10 +7,9 @@ import { PlayerPickerModal } from "../components/PlayerPickerModal.jsx";
 import { QueuePanel } from "../components/QueuePanel.jsx";
 import { liveDayHeadToHead } from "../domain/dayScore.js";
 import { getGameRules } from "../domain/rules.js";
-import { addMatchIfAbsent, matchMode, matchPlayerIds, matchSides, sideLabel } from "../domain/match.js";
+import { addMatchIfAbsent, matchMode, matchPlayerIds, matchSides, sideLabel, winnerSide } from "../domain/match.js";
 import { buildQueue, eligibleForTable, freeTables, tableHolderSuggestion } from "../domain/queue.js";
 import { loadGameSettings } from "../services/gameSettingsStorage.js";
-import { friendlyError } from "../services/rpcErrors.js";
 import { fmtFull, fmtPeriod, playedAtISO, toDatetimeLocal } from "../utils/date.js";
 import { AdminSettings } from "./AdminSettings.jsx";
 
@@ -20,7 +19,7 @@ import { AdminSettings } from "./AdminSettings.jsx";
 // (StartMatchPanel) e o retorno do perdedor pro fim da fila ao finalizar
 // (handleMatchFinished, ver onFinished nos tres pontos que finalizam
 // partida: LiveMatchRouter, o FinishMatchButton do card e finishWithPenalty).
-export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, auditLog, refreshAuditLogs, players, addPlayer, updatePlayer, liveMatches, finished, currentPlayerId, onCurrentPlayerChange, playerById, playerName, matchRpc, finishMatch, setMatches, load, showToast, requestConfirm, queue }) {
+export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, auditLog, refreshAuditLogs, players, addPlayer, updatePlayer, liveMatches, finished, currentPlayerId, onCurrentPlayerChange, playerById, playerName, persistMatch, setMatches, load, showToast, requestConfirm, queue }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -87,11 +86,19 @@ export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, aud
     [queue, effectiveActiveTables, composedQueue.holders, effectiveEntries],
   );
 
-  // Perdedor(es) voltam pro fim da fila DENTRO de finalizar_partida, na
-  // mesma transacao (AUTH-01 passo 1b): o client nao enfileira mais ninguem,
-  // a presenca chega pelo realtime de attendance. Aqui so sobra o
-  // pre-preenchimento do formulario, que depende de autoPickPlayers.
-  const handleMatchFinished = ({ winnerIds, tableId, mode: finishedMode }) => {
+  // Perdedor(es) voltam pro fim da fila em qualquer caminho que finalize uma
+  // partida - isso independe de autoPickPlayers, que so controla o
+  // pre-preenchimento do formulario. Falha ao enfileirar não desfaz a
+  // partida finalizada (ela já foi gravada); só avisa, igual a qualquer
+  // outra escrita da fila.
+  const handleMatchFinished = async ({ winnerIds, loserIds, tableId, mode: finishedMode }) => {
+    if (loserIds.length && queue.available !== false) {
+      try {
+        await queue.enqueuePlayers(loserIds);
+      } catch (error) {
+        showToast(`Erro: ${error.message}`);
+      }
+    }
     if (!gameSettings.autoPickPlayers) return;
     // A mesa só entra no prefill se ainda estiver ativa - desativada entre o
     // fim da partida e agora, ou apagada, ela não pode ser pré-selecionada.
@@ -101,8 +108,8 @@ export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, aud
     // pré-seleciona mesa nenhuma - as próximas, gravadas na padrão, voltam a
     // pré-selecionar normalmente.
     const validTableId = tableId && effectiveActiveTables.some((table) => table.id === tableId) ? tableId : "";
-    // Lado B vem da fila como ela esta AGORA, antes de o realtime trazer o
-    // reenfileiramento feito pela RPC: os próprios perdedores desta partida
+    // Lado B vem da fila ANTES de enqueuePlayers aplicar (o estado só
+    // atualiza no próximo render): os próprios perdedores desta partida
     // nunca entram como sugestão de adversário imediato, o que é o
     // comportamento certo - eles acabaram de voltar pro fim da fila.
     const neededB = finishedMode === "2x2" ? 2 : 1;
@@ -162,7 +169,7 @@ export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, aud
             <button className="btn ghost small" onClick={() => setSelectedLiveMatchId("")}>← outras partidas ao vivo ({liveMatches.length - 1})</button>
           )}
           <DefaultPlayerPanel players={players} currentPlayerId={currentPlayerId} onCurrentPlayerChange={onCurrentPlayerChange} />
-          <LiveMatchRouter settings={gameSettings} liveMatch={selectedLiveMatch} finished={finished} playerById={playerById} playerName={playerName} matchRpc={matchRpc} finishMatch={finishMatch} setMatches={setMatches} load={load} showToast={showToast} repo={repo} onFinished={handleMatchFinished} requestConfirm={requestConfirm} />
+          <LiveMatchRouter settings={gameSettings} adminUser={adminUser} auditLog={auditLog} liveMatch={selectedLiveMatch} finished={finished} playerById={playerById} playerName={playerName} persistMatch={persistMatch} setMatches={setMatches} load={load} showToast={showToast} repo={repo} onFinished={handleMatchFinished} requestConfirm={requestConfirm} />
         </section>
       ) : (
         <section className="panel">
@@ -202,7 +209,7 @@ export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, aud
                   </div>
                 </button>
                 {gameSettings.finishFromPanel && (
-                  <FinishMatchButton match={match} playerName={playerName} finishMatch={finishMatch} showToast={showToast} onFinished={handleMatchFinished} buttonClassName="btn chalk small" />
+                  <FinishMatchButton match={match} playerName={playerName} persistMatch={persistMatch} auditLog={auditLog} adminUser={adminUser} showToast={showToast} onFinished={handleMatchFinished} buttonClassName="btn chalk small" />
                 )}
               </div>
               );
@@ -213,7 +220,7 @@ export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, aud
             {gameSettings.showQueuePanel && (
               <QueuePanel queue={effectiveQueue} liveMatches={liveMatches} players={players} playerById={playerById} showToast={showToast} showTables={tablesEnabled} />
             )}
-            <StartMatchPanel players={players} liveMatches={liveMatches} activeTables={effectiveActiveTables} holders={composedQueue.holders} queueLoaded={queue.loaded} fallbackTableId={tablesEnabled ? "" : defaultTableId} oneMatchAtATime={!tablesEnabled} showTableField={tablesEnabled} repo={repo} setMatches={setMatches} showToast={showToast} prefill={prefill} onStarted={(id) => { if (gameSettings.openMatchOnStart) setSelectedLiveMatchId(id); }} />
+            <StartMatchPanel adminUser={adminUser} auditLog={auditLog} players={players} liveMatches={liveMatches} activeTables={effectiveActiveTables} holders={composedQueue.holders} queueLoaded={queue.loaded} fallbackTableId={tablesEnabled ? "" : defaultTableId} oneMatchAtATime={!tablesEnabled} showTableField={tablesEnabled} repo={repo} setMatches={setMatches} showToast={showToast} prefill={prefill} onStarted={(id) => { if (gameSettings.openMatchOnStart) setSelectedLiveMatchId(id); }} />
           </div>
         </section>
       )}
@@ -299,7 +306,7 @@ function PlayerAdmin({ players, addPlayer, updatePlayer, showToast }) {
       setName("");
       showToast(`${player.name} cadastrado`);
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(`Erro: ${error.message}`);
     }
   };
   const startEditing = (player) => {
@@ -317,7 +324,7 @@ function PlayerAdmin({ players, addPlayer, updatePlayer, showToast }) {
       cancelEditing();
       showToast(`${updated.name} atualizado`);
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(`Erro: ${error.message}`);
     } finally {
       setSavingId("");
     }
@@ -372,7 +379,7 @@ function PlayerAdmin({ players, addPlayer, updatePlayer, showToast }) {
   );
 }
 
-function StartMatchPanel({ players, liveMatches = [], activeTables = [], holders = {}, queueLoaded = false, fallbackTableId = "", oneMatchAtATime = false, showTableField = true, repo, setMatches, showToast, prefill, onStarted }) {
+function StartMatchPanel({ adminUser, auditLog, players, liveMatches = [], activeTables = [], holders = {}, queueLoaded = false, fallbackTableId = "", oneMatchAtATime = false, showTableField = true, repo, setMatches, showToast, prefill, onStarted }) {
   const busyPlayerIds = new Set(liveMatches.flatMap(matchPlayerIds));
   const availablePlayers = players.filter((player) => !busyPlayerIds.has(player.id));
   const busyPlayers = players.filter((player) => busyPlayerIds.has(player.id));
@@ -396,12 +403,6 @@ function StartMatchPanel({ players, liveMatches = [], activeTables = [], holders
   const availableTables = useMemo(() => freeTables({ activeTables, liveMatches }), [activeTables, liveMatches]);
   const [tableId, setTableId] = useState(() => (availableTables.length === 1 ? availableTables[0].id : ""));
   const [pickerFor, setPickerFor] = useState(null);
-  // Duas pecas para a mesma trava: o ref e lido e escrito de forma SINCRONA
-  // antes de qualquer await, entao dois toques no mesmo tick veem o segundo
-  // barrado (useState sozinho nao garante isso: o setState so vale no
-  // proximo render, e os dois cliques leriam false). O useState fica so
-  // pra UI - botao cinza e "Iniciando..." enquanto o request roda.
-  const startingRef = useRef(false);
   const [starting, setStarting] = useState(false);
   // when so vale quando whenEdited e true. Enquanto o admin nao mexe no
   // campo, o que aparece na tela e o relogio (recalculado no render, que so
@@ -586,10 +587,8 @@ function StartMatchPanel({ players, liveMatches = [], activeTables = [], holders
       )}
       <button className="btn chalk" disabled={starting || !valid || (mode === "2x2" && availablePlayers.length < 4)} onClick={async () => {
         // Sem esta trava, dois toques criam duas partidas ao vivo com os mesmos
-        // jogadores. Com mesa, o banco tambem barra (matches_table_live_idx ->
-        // mesa_ocupada); sem mesa, so esta trava segura.
-        if (startingRef.current) return;
-        startingRef.current = true;
+        // jogadores - e o banco nao impede, porque varias mesas sao esperadas.
+        if (starting) return;
         setStarting(true);
         const match = {
           mode,
@@ -599,17 +598,22 @@ function StartMatchPanel({ players, liveMatches = [], activeTables = [], holders
           team_a: mode === "2x2" ? [playerA, playerA2] : null,
           team_b: mode === "2x2" ? [playerB, playerB2] : null,
           played_at: playedAtISO({ edited: whenEdited, inputValue: when }),
+          ball_log: [],
+          status: "live",
+          // table_id fora do payload quando nao ha mesa: table_id: null fixo
+          // faria o PostgREST devolver 400 num banco sem a migração 20260915,
+          // e iniciar partida é o caminho mais quente do painel.
           // Com as mesas desligadas o seletor nao existe e tableId fica
           // vazio, mas a partida ainda grava a mesa padrão (fallbackTableId):
           // e o que mantem o dono da mesa e o "quem ganha fica" funcionando.
-          table_id: tableId || fallbackTableId || null,
+          ...(tableId || fallbackTableId ? { table_id: tableId || fallbackTableId } : {}),
         };
+        const playerAName = players.find((player) => player.id === playerA)?.name;
+        const playerBName = players.find((player) => player.id === playerB)?.name;
         try {
-          // iniciar_partida devolve a linha da partida (status live, ball_log
-          // vazio) e ja grava o log de auditoria com o actor do JWT.
           const createdMatch = await repo.startMatch(match);
-          // So preenche a lacuna se o realtime ainda nao tiver chegado
-          // primeiro com uma versao mais nova (ver domain/match.js).
+          // Resposta do insert: so preenche a lacuna se o realtime ainda nao
+          // tiver chegado primeiro com uma versao mais nova (ver domain/match.js).
           setMatches((items) => addMatchIfAbsent(items, createdMatch));
           // Partida efetivamente iniciada: o que estava "sujo" acabou de virar
           // uma partida ao vivo (o efeito 2 ja limpa os jogadores, que agora
@@ -618,12 +622,18 @@ function StartMatchPanel({ players, liveMatches = [], activeTables = [], holders
           // A proxima partida nao herda o horario retroativo desta: o campo
           // volta a seguir o relogio, mesma ideia do setDirty(false) acima.
           setWhenEdited(false);
+          await auditLog?.({
+            action: "match_started",
+            entityType: "match",
+            entityId: createdMatch?.id,
+            message: `${adminUser?.email || "admin"} iniciou a partida ${sideLabel(match, "a", (id) => players.find((player) => player.id === id)?.name)} x ${sideLabel(match, "b", (id) => players.find((player) => player.id === id)?.name)}`,
+            metadata: { match: createdMatch, players: matchPlayerIds(match).map((id) => players.find((player) => player.id === id)?.name) },
+          });
           onStarted?.(createdMatch.id);
           showToast("Partida iniciada");
         } catch (startError) {
-          showToast(friendlyError(startError));
+          showToast(`Erro: ${startError.message}`);
         } finally {
-          startingRef.current = false;
           setStarting(false);
         }
       }}>{starting ? "Iniciando..." : "Iniciar partida"}</button>
@@ -664,7 +674,7 @@ function matchPlayersLabel(liveMatch, playerName) {
   return `${sideLabel(liveMatch, "a", playerName)} x ${sideLabel(liveMatch, "b", playerName)}`;
 }
 
-function SimpleLiveMatchPanel({ liveMatch, finished, playerById, playerName, finishMatch, setMatches, load, showToast, repo, onFinished, rules, requestConfirm }) {
+function SimpleLiveMatchPanel({ adminUser, auditLog, liveMatch, finished, playerById, playerName, persistMatch, setMatches, load, showToast, repo, onFinished, rules, requestConfirm }) {
   const playerA = playerById(liveMatch.player_a);
   const playerB = playerById(liveMatch.player_b);
 
@@ -682,12 +692,19 @@ function SimpleLiveMatchPanel({ liveMatch, finished, playerById, playerName, fin
           if (!confirmed) return;
           setMatches((items) => items.filter((match) => match.id !== liveMatch.id));
           try {
-            await repo.cancelMatch(liveMatch.id);
-          } catch (cancelError) {
-            showToast(friendlyError(cancelError));
+            await repo.deleteMatch(liveMatch.id);
+          } catch (deleteError) {
+            showToast(`Erro: ${deleteError.message}`);
             await load();
             return;
           }
+          await auditLog?.({
+            action: "match_cancelled",
+            entityType: "match",
+            entityId: liveMatch.id,
+            message: `${adminUser?.email || "admin"} cancelou a partida ${matchPlayersLabel(liveMatch, playerName)}`,
+            metadata: { match: liveMatch, players: [playerName(liveMatch.player_a), playerName(liveMatch.player_b)] },
+          });
           showToast("Partida cancelada");
         }}>Cancelar partida</button>
       </div>
@@ -710,12 +727,12 @@ function SimpleLiveMatchPanel({ liveMatch, finished, playerById, playerName, fin
         </div>
       </section>
 
-      <FinishMatchButton match={liveMatch} playerName={playerName} finishMatch={finishMatch} showToast={showToast} onFinished={onFinished} buttonClassName="btn chalk simple-winner-btn" />
+      <FinishMatchButton match={liveMatch} playerName={playerName} persistMatch={persistMatch} auditLog={auditLog} adminUser={adminUser} showToast={showToast} onFinished={onFinished} buttonClassName="btn chalk simple-winner-btn" />
     </div>
   );
 }
 
-function LiveMatchPanel({ liveMatch, finished, playerById, playerName, matchRpc, finishMatch, setMatches, load, showToast, repo, onFinished, rules, requestConfirm }) {
+function LiveMatchPanel({ adminUser, auditLog, liveMatch, finished, playerById, playerName, persistMatch, setMatches, load, showToast, repo, onFinished, rules, requestConfirm }) {
   const [pendingDefinition, setPendingDefinition] = useState(null);
   const [pendingPenalty, setPendingPenalty] = useState(false);
   // Cada anotacao reescreve o ball_log inteiro a partir da copia local. Sem esta
@@ -741,28 +758,32 @@ function LiveMatchPanel({ liveMatch, finished, playerById, playerName, matchRpc,
   const availableGroupBalls = rules.setupBalls().filter((num) => !removedNumbered.has(num));
   const penaltyBall = rules.penaltyBall;
 
-  // Remocao por VALOR da bola, tanto no toque na bolinha quanto no "Desfazer"
-  // de cada linha do historico: e a mesma operacao (tirar UMA entrada
-  // especifica), so muda de onde vem a chave. O servidor acha a entrada pelo
-  // valor no ball_log travado - o indice local pode estar velho se outro
-  // gestor anotou ou desfez algo no meio (remover por indice tiraria a
-  // entrada errada em silencio). O patch otimista continua por indice
-  // local, so pra tela responder na hora; a linha do servidor substitui.
   const removeBall = (ball) => serialize(async () => {
+    const removedEntry = log.find((entry) => Number(entry.ball) === Number(ball));
     const nextLog = log
       .filter((entry) => Number(entry.ball) !== Number(ball))
       .map((entry, index) => ({ ...entry, n: index + 1 }));
-    await matchRpc(liveMatch.id, { ball_log: nextLog }, () => repo.removeBall({ matchId: liveMatch.id, ball }));
+    await persistMatch(liveMatch.id, { ball_log: nextLog });
+    await auditLog?.({
+      action: "ball_removed",
+      entityType: "match",
+      entityId: liveMatch.id,
+      message: `${adminUser?.email || "admin"} removeu a bola ${ball} da partida ${matchPlayersLabel(liveMatch, playerName)}`,
+      metadata: { matchId: liveMatch.id, ball: String(ball), removedEntry, players: [playerName(liveMatch.player_a), playerName(liveMatch.player_b)] },
+    });
   });
 
   const appendBall = (ball, by, type = "pot", reason = "", brk = false) => serialize(async () => {
     const entry = { n: log.length + 1, ball: String(ball), by, type, ...(reason ? { reason } : {}), ...(brk ? { brk: true } : {}) };
     const nextLog = [...log, entry];
-    // Falta e queda passam pela mesma RPC no servidor; registrar_falta so
-    // exige o motivo. Mantido separado porque e o contrato das duas RPCs.
-    await matchRpc(liveMatch.id, { ball_log: nextLog }, () => (type === "foul"
-      ? repo.logFoul({ matchId: liveMatch.id, ball, playerId: by, reason: reason || "oponente" })
-      : repo.logBall({ matchId: liveMatch.id, ball, playerId: by, type, reason: reason || null, brk })));
+    await persistMatch(liveMatch.id, { ball_log: nextLog });
+    await auditLog?.({
+      action: type === "foul" ? "foul_logged" : "ball_logged",
+      entityType: "match",
+      entityId: liveMatch.id,
+      message: `${adminUser?.email || "admin"} anotou bola ${ball} para ${playerName(by)} na partida ${matchPlayersLabel(liveMatch, playerName)}`,
+      metadata: { matchId: liveMatch.id, entry, players: [playerName(liveMatch.player_a), playerName(liveMatch.player_b)] },
+    });
   });
 
   const entryForBall = (ball) => log.find((entry) => Number(entry.ball) === Number(ball));
@@ -789,18 +810,27 @@ function LiveMatchPanel({ liveMatch, finished, playerById, playerName, matchRpc,
   const finishWithPenalty = (by) => serialize(async () => {
     const canWin = isGroupCleared(by);
     const winnerId = canWin ? by : (by === liveMatch.player_a ? liveMatch.player_b : liveMatch.player_a);
+    const cleanLog = log.filter((entry) => Number(entry.ball) !== Number(penaltyBall));
+    const nextLog = [
+      ...cleanLog,
+      { n: cleanLog.length + 1, ball: String(penaltyBall), by, type: canWin ? "pot" : "foul", reason: "trunfo" },
+    ].map((entry, index) => ({ ...entry, n: index + 1 }));
+    setPendingPenalty(false);
+    const ok = await persistMatch(liveMatch.id, { ball_log: nextLog, winner_id: winnerId, status: "finished", ended_at: new Date().toISOString() });
+    // persistMatch ja mostrou o toast de erro e recarregou o estado; sem o
+    // sinal de sucesso a gente mandaria o perdedor pra fila de uma partida
+    // que nao terminou de verdade no banco (mesmo bug que o FinishMatchButton
+    // ja evitava - so nao tinha sido copiado pra cá ainda).
+    if (!ok) return;
+    await auditLog?.({
+      action: "match_finished",
+      entityType: "match",
+      entityId: liveMatch.id,
+      message: `${adminUser?.email || "admin"} definiu ${playerName(winnerId)} como vencedor da partida ${matchPlayersLabel(liveMatch, playerName)}`,
+      metadata: { match: liveMatch, winnerId, winnerName: playerName(winnerId), penaltyBall, penaltyBallBy: by, players: [playerName(liveMatch.player_a), playerName(liveMatch.player_b)] },
+    });
     const side = winnerId === liveMatch.player_a ? "a" : "b";
     const loserSide = side === "a" ? "b" : "a";
-    setPendingPenalty(false);
-    // finalizar_partida com castigo: o servidor tira qualquer anotacao
-    // anterior da bola de castigo, anexa a de quem derrubou (queda se ele e
-    // do lado vencedor, falta 'trunfo' se nao), renumera, fecha a partida e
-    // reenfileira o perdedor - tudo na mesma transacao.
-    const ok = await finishMatch(liveMatch, side, { ball: penaltyBall, by });
-    // finishMatch ja mostrou o toast de erro e recarregou o estado; sem o
-    // sinal de sucesso a gente daria a partida como resolvida mesmo com a
-    // escrita tendo falhado no Supabase.
-    if (!ok) return;
     onFinished?.({
       match: liveMatch,
       winnerSide: side,
@@ -810,6 +840,21 @@ function LiveMatchPanel({ liveMatch, finished, playerById, playerName, matchRpc,
       mode: matchMode(liveMatch),
     });
     showToast(canWin ? `${playerName(by)} venceu na bola ${penaltyBall}` : `Bola ${penaltyBall} fora da hora: vitória de ${playerName(winnerId)}`);
+  });
+
+  const undoEntry = (indexToRemove) => serialize(async () => {
+    const removedEntry = log[indexToRemove];
+    const nextLog = log
+      .filter((_, index) => index !== indexToRemove)
+      .map((entry, index) => ({ ...entry, n: index + 1 }));
+    await persistMatch(liveMatch.id, { ball_log: nextLog });
+    await auditLog?.({
+      action: "ball_undone",
+      entityType: "match",
+      entityId: liveMatch.id,
+      message: `${adminUser?.email || "admin"} desfez uma anotação de bola na partida ${matchPlayersLabel(liveMatch, playerName)}`,
+      metadata: { matchId: liveMatch.id, removedEntry, players: [playerName(liveMatch.player_a), playerName(liveMatch.player_b)] },
+    });
   });
 
   const defineGroup = (side) => {
@@ -833,12 +878,19 @@ function LiveMatchPanel({ liveMatch, finished, playerById, playerName, matchRpc,
           if (!confirmed) return;
           setMatches((items) => items.filter((match) => match.id !== liveMatch.id));
           try {
-            await repo.cancelMatch(liveMatch.id);
-          } catch (cancelError) {
-            showToast(friendlyError(cancelError));
+            await repo.deleteMatch(liveMatch.id);
+          } catch (deleteError) {
+            showToast(`Erro: ${deleteError.message}`);
             await load();
             return;
           }
+          await auditLog?.({
+            action: "match_cancelled",
+            entityType: "match",
+            entityId: liveMatch.id,
+            message: `${adminUser?.email || "admin"} cancelou a partida ${matchPlayersLabel(liveMatch, playerName)}`,
+            metadata: { match: liveMatch, players: [playerName(liveMatch.player_a), playerName(liveMatch.player_b)] },
+          });
           showToast("Partida cancelada");
         }}>Cancelar partida</button>
       </div>
@@ -884,7 +936,7 @@ function LiveMatchPanel({ liveMatch, finished, playerById, playerName, matchRpc,
                   <BallLogLabel ball={entry.ball} />
                   <strong>{playerName(entry.by)}</strong>
                   <em>{entry.type === "foul" ? "falta" : Number(entry.ball) === Number(penaltyBall) ? "castigo" : "queda"}</em>
-                  <button className="history-undo" onClick={() => removeBall(entry.ball)}>Desfazer</button>
+                  <button className="history-undo" onClick={() => undoEntry(index)}>Desfazer</button>
                 </div>
               )) : <p>Nenhuma bola marcada ainda.</p>}
             </div>

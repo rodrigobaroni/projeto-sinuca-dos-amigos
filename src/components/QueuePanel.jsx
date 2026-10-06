@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { friendlyError } from "../services/rpcErrors.js";
 import { PlayerBall } from "./balls.jsx";
 import { matchPlayerIds } from "../domain/match.js";
 
@@ -19,7 +18,7 @@ export function QueuePanel({ queue, liveMatches, players, playerById, showToast,
     try {
       await markDeparture(playerId);
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(`Erro: ${error.message}`);
     }
   };
 
@@ -136,7 +135,7 @@ function ArrivalSheet({ players, queue, liveMatches, showToast, onClose }) {
     try {
       await acao();
     } catch (error) {
-      showToast(friendlyError(error));
+      showToast(`Erro: ${error.message}`);
     } finally {
       setPendingIds((current) => {
         const next = new Set(current);

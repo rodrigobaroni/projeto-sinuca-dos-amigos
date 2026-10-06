@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { removeBy, upsertBy } from "../domain/collection.js";
-import { buildQueue } from "../domain/queue.js";
+import { buildQueue, playersToReenqueue } from "../domain/queue.js";
 import { gameDayKey } from "../utils/date.js";
 
 const sortTables = (items) =>
@@ -111,23 +111,42 @@ export function useQueue({ repo, matches, enabled }) {
 
   // Escritas aplicam a resposta HTTP com upsertBy + newerBy: "updated_at",
   // nunca addIfAbsentBy. attendance e pool_tables não são só-insert como
-  // matches - marcar_chegada é upsert (chave única game_day+player_id) e
-  // marcar_saida/editar_mesa são sempre update de linha existente, então
+  // matches - enqueuePlayer é upsert (chave única game_day+player_id) e
+  // markDeparture/updateTable são sempre update de linha existente, então
   // addIfAbsentBy (que devolve a lista inalterada quando o id já existe)
   // jogaria a resposta fora sempre que a linha já estivesse no estado local:
-  // "foi embora" nunca apareceria na tela, e "voltou" ficaria com o
-  // enqueued_at velho, até o realtime chegar. newerBy resolve isso sem risco
-  // de regredir uma escrita mais nova vinda de outro admin pelo realtime: só
-  // substitui se updated_at for igual ou maior.
+  // "foi embora" nunca apareceria na tela, e "voltou"/"perdeu e volta pro
+  // fim" ficariam com o enqueued_at velho, até o realtime chegar. newerBy
+  // resolve isso sem risco de regredir uma escrita mais nova vinda de outro
+  // admin pelo realtime: só substitui se updated_at for igual ou maior.
   // Sem patch otimista: são operações raras contra um banco na mesma região.
-  //
-  // "Perdeu e volta pro fim da fila" não mora mais aqui: finalizar_partida
-  // reenfileira o(s) perdedor(es) na mesma transação que fecha a partida
-  // (AUTH-01 passo 1b), e a linha nova de attendance chega pelo realtime.
   const markArrived = async (playerId) => {
-    const row = await repo.markArrival({ gameDay, playerId });
+    const row = await repo.enqueuePlayer({ gameDay, playerId });
     setAttendance((items) => upsertBy(items, row, { newerBy: "updated_at" }));
     return row;
+  };
+
+  // Perdedor volta pro fim da fila. No 2x2 os dois perdedores voltam juntos;
+  // carimbos 1ms apartados (base, base+1, ...) garantem ordem determinística
+  // entre eles - sem isso dois enqueuePlayer em paralelo poderiam colidir no
+  // mesmo milissegundo e cair no desempate por id de queueForDay, que não
+  // tem relação nenhuma com quem perdeu primeiro.
+  const enqueuePlayers = async (playerIds) => {
+    // Quem o admin marcou como tendo ido embora nao volta pra fila ao
+    // perder: o upsert de enfileirar limpa o left_at, entao sem esse filtro
+    // a pessoa reaparece na fila sozinha e a marcacao do admin some sem
+    // aviso. Filtrado aqui, e nao no repositorio, pra nao mexer no contrato
+    // de enqueuePlayer (que segue sendo o primitivo unico de chegou/voltou).
+    const alvos = playersToReenqueue({ playerIds, gameDay, attendance });
+    if (!alvos.length) return [];
+    const base = Date.now();
+    const rows = await Promise.all(
+      alvos.map((playerId, index) =>
+        repo.enqueuePlayer({ gameDay, playerId, enqueuedAt: new Date(base + index).toISOString() }),
+      ),
+    );
+    setAttendance((items) => rows.reduce((acc, row) => upsertBy(acc, row, { newerBy: "updated_at" }), items));
+    return rows;
   };
 
   const markDeparture = async (playerId) => {
@@ -172,6 +191,7 @@ export function useQueue({ repo, matches, enabled }) {
     entries,
     markArrived,
     markDeparture,
+    enqueuePlayers,
     addTable,
     updateTable,
     deleteTable,

@@ -4,24 +4,8 @@ import { addIfAbsentBy, upsertBy } from "./collection.js";
 // upsertBy/addIfAbsentBy fazem o trabalho genérico (dedupe + merge por id);
 // aqui só se fixa a ordenação cronológica que é específica de partida.
 // Ver collection.js para a política de desempate do dedupe.
-//
-// newerBy: "updated_at" desde o AUTH-01 1b (achado do Prumo). A mesma
-// partida agora chega por DOIS canais - a resposta HTTP da RPC e o evento de
-// realtime - e sem comparar versão uma resposta atrasada de registrar_bola
-// (live, t1) ressuscitava uma partida que outro gestor já tinha finalizado
-// (finished, t2, entregue antes pelo realtime). matches tem updated_at com
-// trigger (touch_matches_updated_at), então toda escrita do servidor bumpa a
-// versão - com clock_timestamp(), não now(): now() é o início da transação
-// e quem esperou o lock da linha commitaria por último com carimbo menor
-// (segundo achado do Prumo; migration 20260930_rpc_ajustes_1b e o teste
-// concorrente em vault/Registro/anexos/AUTH-01-1a-testes/conc-updated-at.sh).
-// Vale para os dois canais de propósito: o handler do realtime fica
-// protegido contra evento fora de ordem pelo mesmo critério. O patch
-// otimista do client (App.jsx, matchRpc) NÃO mexe em updated_at, então a
-// linha do servidor sempre prevalece sobre ele. Linha sem updated_at (dados
-// anteriores à coluna) continua sendo substituída, ver isAtLeastAsNew.
 export function upsertMatch(matches, row) {
-  return upsertBy(matches, row, { sort: sortByPlayedAt, newerBy: "updated_at" });
+  return upsertBy(matches, row, { sort: sortByPlayedAt });
 }
 
 export function addMatchIfAbsent(matches, row) {
