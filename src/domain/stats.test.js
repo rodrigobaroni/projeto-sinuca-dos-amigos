@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDoublesStats, computeStats, doublesPlayerStats, marathonRecord, rankedFrom, specialRecordCounts } from "./stats.js";
+import { computeDoublesStats, computeStats, doublesPlayerStats, marathonRecord, rankedByWilson, rankedFrom, specialRecordCounts, wilsonLowerBound } from "./stats.js";
 
 const players = [
   { id: "a", name: "Ana" },
@@ -124,5 +124,63 @@ describe("stats domain", () => {
 
     expect(stats.a).toMatchObject({ wins: 0, losses: 0, total: 0 });
     expect(stats.b).toMatchObject({ wins: 0, losses: 0, total: 0 });
+  });
+});
+
+const rec = (id, name, wins, losses) => ({ id, name, wins, losses, total: wins + losses, pct: wins + losses ? Math.round((wins / (wins + losses)) * 100) : 0 });
+const order = (list) => list.map((stat) => stat.id);
+
+describe("ranking do dia por Wilson", () => {
+  it("5-0 passa à frente de 6-4 só no Wilson; rankedFrom continua por vitórias", () => {
+    const stats = { a: rec("a", "Ana", 5, 0), b: rec("b", "Beto", 6, 4) };
+    expect(order(rankedByWilson(stats))).toEqual(["a", "b"]);
+    expect(order(rankedFrom({ ...stats }))).toEqual(["b", "a"]);
+  });
+
+  it("calcula o limite inferior com z=1,96", () => {
+    expect(wilsonLowerBound(5, 5)).toBeCloseTo(0.565508, 5);
+    expect(wilsonLowerBound(6, 10)).toBeCloseTo(0.31267, 5);
+  });
+
+  it("devolve 0 exato sem partidas ou sem vitórias", () => {
+    expect(wilsonLowerBound(0, 0)).toBe(0);
+    expect(wilsonLowerBound(0, 11)).toBe(0);
+  });
+
+  it("0-1 fica acima de 0-11", () => {
+    const stats = { a: rec("a", "Ana", 0, 11), b: rec("b", "Beto", 0, 1) };
+    expect(order(rankedByWilson(stats))).toEqual(["b", "a"]);
+  });
+
+  it("3-0 fica abaixo de 8-2", () => {
+    const stats = { a: rec("a", "Ana", 3, 0), b: rec("b", "Beto", 8, 2) };
+    expect(wilsonLowerBound(3, 3)).toBeLessThan(wilsonLowerBound(8, 10));
+    expect(order(rankedByWilson(stats))).toEqual(["b", "a"]);
+  });
+
+  it("empate de Wilson cai no desempate por vitórias, derrotas e nome", () => {
+    const stats = {
+      z: rec("z", "Zeca", 2, 1),
+      a: rec("a", "Ana", 2, 1),
+      c: rec("c", "Caio", 0, 3),
+      d: rec("d", "Duda", 0, 0),
+      b: rec("b", "Beto", 0, 1),
+    };
+    expect(order(rankedByWilson(stats))).toEqual(["a", "z", "d", "b", "c"]);
+  });
+
+  it("não muta a entrada nem acrescenta wilson/score aos objetos", () => {
+    const stats = Object.freeze({
+      a: Object.freeze(rec("a", "Ana", 5, 0)),
+      b: Object.freeze(rec("b", "Beto", 6, 4)),
+    });
+    const before = JSON.stringify(stats);
+    const ranked = rankedByWilson(stats);
+    expect(JSON.stringify(stats)).toBe(before);
+    expect(ranked[0]).toBe(stats.a);
+    ranked.forEach((stat) => {
+      expect(stat).not.toHaveProperty("wilson");
+      expect(stat).not.toHaveProperty("score");
+    });
   });
 });

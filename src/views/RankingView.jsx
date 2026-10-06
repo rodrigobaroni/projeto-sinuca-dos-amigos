@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PlayerBall, RankBall } from "../components/balls.jsx";
 import { ViewHead } from "../components/layout.jsx";
-import { computeDoublesStats, computeStats, rankedFrom } from "../domain/stats.js";
+import { computeDoublesStats, computeStats, rankedByWilson } from "../domain/stats.js";
 import { createWinnerShareImage } from "../share/winnerShareImage.js";
 import { defaultGameDay, fmtPeriod, gameDayKey, gameDayRange, matchesInRange } from "../utils/date.js";
 import { matchMode, matchPlayerIds } from "../domain/match.js";
@@ -22,9 +22,9 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
   const periodSingles = useMemo(() => periodMatches.filter((match) => matchMode(match) === "1x1"), [periodMatches]);
   const periodDoubles = useMemo(() => periodMatches.filter((match) => matchMode(match) === "2x2"), [periodMatches]);
   const periodStats = useMemo(() => computeStats(players, periodSingles), [players, periodSingles]);
-  const periodRanked = useMemo(() => rankedFrom(periodStats), [periodStats]);
+  const periodRanked = useMemo(() => rankedByWilson(periodStats), [periodStats]);
   const periodLeader = periodRanked.find((stat) => stat.total > 0);
-  const periodDoublesRanked = useMemo(() => rankedFrom(computeDoublesStats(players, periodDoubles)), [players, periodDoubles]);
+  const periodDoublesRanked = useMemo(() => rankedByWilson(computeDoublesStats(players, periodDoubles)), [players, periodDoubles]);
   const periodDoublesLeader = periodDoublesRanked.find((team) => team.total > 0);
   const totalGames = individualFinished.length;
   const totalPlayers = ranked.filter((stat) => stat.total > 0).length;

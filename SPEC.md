@@ -11,6 +11,9 @@ consultar pela galera.
 - Ranking geral (vitórias, derrotas, % aproveitamento, sequência atual e melhor sequência).
 - Ranking por dia de jogatina, com recorte automático de 12h do dia escolhido
   até 12h do dia seguinte, pensado para partidas que viram a madrugada.
+  Só o ranking do dia (1x1 e 2x2) ordena pelo limite inferior de Wilson
+  (z=1,96), que não premia amostra pequena; o score não aparece na tela.
+  O ranking geral e o de duplas geral seguem por vitórias.
 - Histórico de partidas com filtro por nome e detalhe (incluindo ordem das bolas).
 - Confronto direto (head-to-head) entre dois jogadores.
 - Perfil do jogador com stats e últimos jogos.

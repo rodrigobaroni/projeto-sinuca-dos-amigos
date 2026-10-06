@@ -92,6 +92,8 @@ package "Domínio (src/domain)" {
   class StatsModule <<module>> {
     +{static} computeStats(players, matches): Map<UUID,PlayerStats>
     +{static} rankedFrom(stats): PlayerStats[]
+    +{static} wilsonLowerBound(wins, total, z = 1.96): Number
+    +{static} rankedByWilson(stats): PlayerStats[]
     +{static} ballRunRecord(players, matches): Object
     +{static} foulCounts(players, matches): Object[]
     +{static} breakCounts(players, matches): Object[]

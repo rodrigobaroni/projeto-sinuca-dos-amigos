@@ -120,6 +120,31 @@ export function rankedFrom(stats) {
   return Object.values(stats).sort((a, b) => b.wins - a.wins || b.pct - a.pct || a.losses - b.losses || a.name.localeCompare(b.name));
 }
 
+// Limite inferior do intervalo de Wilson para a taxa de vitoria. Penaliza
+// amostra pequena: 5-0 fica acima de 6-4, mas 3-0 fica abaixo de 8-2.
+// total=0 ou wins=0 devolve 0 exato para nao gerar ruido de ponto flutuante
+// no desempate.
+export function wilsonLowerBound(wins, total, z = 1.96) {
+  if (!total || !wins) return 0;
+  const p = wins / total;
+  const z2 = z * z;
+  const center = p + z2 / (2 * total);
+  const margin = z * Math.sqrt((p * (1 - p) + z2 / (4 * total)) / total);
+  return (center - margin) / (1 + z2 / total);
+}
+
+// Ordenacao do ranking DO DIA (1x1 e 2x2). O ranking geral segue em
+// rankedFrom. O score e so criterio de ordem: nao entra nos objetos.
+export function rankedByWilson(stats) {
+  return Object.values(stats)
+    .map((stat) => ({ stat, score: wilsonLowerBound(stat.wins, stat.total) }))
+    .sort((a, b) => b.score - a.score
+      || b.stat.wins - a.stat.wins
+      || a.stat.losses - b.stat.losses
+      || a.stat.name.localeCompare(b.stat.name))
+    .map(({ stat }) => stat);
+}
+
 export function ballRunRecord(players, matches) {
   let best = { count: 0, playerId: null, playerName: "" };
   matches.forEach((match) => {
