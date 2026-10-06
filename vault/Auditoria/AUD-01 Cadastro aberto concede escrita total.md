@@ -11,9 +11,6 @@ revisar-quando: o app sair do círculo de amigos
 >
 > **Reabrir este achado antes de levar o produto para qualquer cliente.** No momento em que existir um usuário que não seja da turma, isso vira bloqueador de release: hoje qualquer pessoa que se cadastre pode apagar todo o histórico. A correção está descrita abaixo e leva minutos.
 
-> [!note] Reabertura planejada — 2026-09-30
-> O card [[AUTH-01 Login por usuário e papéis]] (Backlog, sem prazo) absorve este achado: login por usuário com 3 papéis e decisão sobre backend próprio. Plano aprovado pelo Rodrigo em 2026-09-30; a implementação começa pelo passo 1a (Tabela). Este achado muda pra `corrigido` quando o commit que fecha o cadastro e amarra as policies a papel entrar. Ver [[2026-09-30 - Plano AUTH-01 login e papeis]].
-
 **Severidade:** 🔴 CRÍTICO · **Onde:** `schema.sql:212-233` + configuração do projeto Supabase · **Afeta:** produção **e** homologação
 
 ## O problema
@@ -69,4 +66,4 @@ Ou, mais limpo, um claim `role: admin` no `app_metadata` do usuário e `using ((
 
 Fazer só o item 1 já elimina o risco prático. O item 2 é o que torna o sistema correto por construção.
 
-Relacionado: [[Segurança e RLS]] · [[Auditoria 2026-08-20]] · [[AUTH-01 Login por usuário e papéis]]
+Relacionado: [[Segurança e RLS]] · [[Auditoria 2026-08-20]]

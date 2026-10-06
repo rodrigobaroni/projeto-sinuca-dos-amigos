@@ -3,9 +3,6 @@ tags: [arquitetura, segurança]
 ---
 # Segurança e RLS ⚠️
 
-> [!note] Mudança aprovada — AUTH-01 (2026-09-30)
-> Plano v3 aprovado pelo Rodrigo, ainda **não implementado**. O que vai mudar: tabela `profiles` com papel (`membro` / `gestor_partida` / `admin`), toda escrita via RPC `SECURITY DEFINER` com `require_role`, RLS fecha INSERT/UPDATE/DELETE direto do cliente (Fase 1c) e a leitura deixa de ser pública (Fase 2). Enquanto o commit não entrar, esta nota descreve o estado real. Contrato em [[2026-09-30 - Plano AUTH-01 login e papeis]].
-
 ## O modelo pretendido
 `SPEC.md` diz: *"leitura pública, escrita só pro admin logado"*, sendo o admin **um usuário criado no Supabase Auth**.
 
@@ -66,4 +63,4 @@ using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
 ```
 E, independente disso, **desligar o cadastro aberto** no painel do Supabase (Authentication → Providers → Email → Disable signup), já que o produto tem exatamente um admin.
 
-Relacionado: [[2026-09-30 - Plano AUTH-01 login e papeis]] · [[Modelo de Dados]] · [[AUD-01 Cadastro aberto concede escrita total]] · [[Ambientes]]
+Relacionado: [[Modelo de Dados]] · [[AUD-01 Cadastro aberto concede escrita total]] · [[Ambientes]]

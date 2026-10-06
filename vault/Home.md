@@ -29,7 +29,6 @@ Documentação viva do projeto **Sinuca dos Amigos**. Abra esta pasta (`vault/`)
 - [[Escopo]] — o que está dentro e o que ficou fora
 - [[Modos de Jogo]] — numerada, mata a mata, 3 bolas
 - [[Glossário]] — vocabulário da resenha e do código
-- [[AUTH-01 Login por usuário e papéis]] — épico de decisão: login por usuário, papéis e backend próprio (Backlog)
 
 ### Arquitetura
 - [[Visão Geral da Arquitetura]] — as peças e como conversam
