@@ -52,7 +52,4 @@ create unique index matches_live_pair_idx on matches (least(player_a,player_b), 
   where status = 'live';
 ```
 
-> [!note] Observação do QA de 2026-09-30 (Efeito, Fase 1a do AUTH-01)
-> A trava é por estado React (`src/views/AdminView.jsx:406` e `:591`). Com 3 cliques **síncronos no mesmo tick**, só possível via script, foram criadas 3 partidas ao vivo em HML; com duplo toque real (120 ms) criou 1 só. A correção continua valendo para toque humano. Reforço feito na Fase 1b, ainda sem commit: índice único parcial `matches_table_live_idx` (uma partida ao vivo por mesa) e trava síncrona com `useRef` no botão. Ver [[2026-09-30 - Fase 1b client migra para RPC]].
-
-Relacionado: [[Partida ao Vivo]] · [[2026-09-30 - Plano AUTH-01 login e papeis]]
+Relacionado: [[Partida ao Vivo]]

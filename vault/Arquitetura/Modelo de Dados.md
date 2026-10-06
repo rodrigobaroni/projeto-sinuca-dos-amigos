@@ -3,9 +3,6 @@ tags: [arquitetura, banco]
 ---
 # Modelo de Dados
 
-> [!note] Tabela nova a caminho: `profiles` (AUTH-01)
-> O commit [[2026-09-30 9bea6d6 - papeis-e-rpcs-1a]] adiciona `profiles` (papel por usuário: `membro` / `gestor_partida` / `admin`, vínculo opcional com `players`) e 20 RPCs de escrita. A migration **ainda não foi aplicada em nenhum banco**, então esta nota continua descrevendo o que existe. DDL completa em [[2026-09-30 - Plano AUTH-01 login e papeis]].
-
 Fonte da verdade: `schema.sql` na raiz. Migrations incrementais em `docs/migrations/`.
 
 ```mermaid
@@ -78,8 +75,7 @@ Array JSON ordenado. Cada entrada:
 - **É opcional.** Em homologação, 83% das partidas têm `ball_log` vazio.
 
 ## Trigger e índices
-- `matches_touch_updated_at` — atualiza `updated_at` em todo UPDATE. Na Fase 1b do AUTH-01 (sem commit ainda) passa a usar `clock_timestamp()` em vez de `now()`, porque o client usa `updated_at` como versão da linha; ver [[Tempo Real]].
-- `matches_table_live_idx` (Fase 1b, sem commit) — único parcial em `table_id where status = 'live'`: uma partida ao vivo **por mesa**. Não conflita com a remoção do `matches_single_live_idx` abaixo: várias mesas continuam podendo ter partida ao vivo ao mesmo tempo.
+- `matches_touch_updated_at` — atualiza `updated_at` em todo UPDATE.
 - `matches_played_at_idx` — `played_at desc`.
 - `audit_logs_created_at_idx`, `match_clips_match_id_idx`.
 - `matches_single_live_idx` foi **removido** de propósito: hoje há mais de uma mesa e várias partidas ao vivo simultâneas são esperadas. Ver [[Partida ao Vivo]].

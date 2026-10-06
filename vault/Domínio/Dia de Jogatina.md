@@ -46,9 +46,6 @@ Antes do meio-dia → pertence ao dia anterior. Meio-dia ou depois → pertence 
 - Perfil do jogador — agrupamento por noite (`PlayerView.jsx:57`).
 - Painel ao vivo — placar do dia entre os dois jogadores (`AdminView.jsx:570`).
 
-## O mesmo recorte, agora também no servidor (Fase 1b do AUTH-01, sem commit)
-Desde o 1b, o reenfileiramento do perdedor em `attendance` é feito pela RPC `finalizar_partida`, e o `game_day` dessa linha é calculado **no servidor** (`_game_day`, `America/Sao_Paulo`, 12h-12h), espelhando o `gameDayKey()` do client. QA do Efeito em 2026-09-30 confirmou: partida às 02:00 de 30/09 caiu na jogatina de 29/09 no ranking e na ficha, e o `attendance` recebeu `game_day` 2026-09-30, a jogatina corrente. Ver [[2026-09-30 - Fase 1b client migra para RPC]].
-
 ## Armadilhas corrigidas em 2026-08-20
 
 > [!success] `defaultGameDay` não confia mais na ordem do array

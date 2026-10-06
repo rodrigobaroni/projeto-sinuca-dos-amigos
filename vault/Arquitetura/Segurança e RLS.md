@@ -4,7 +4,7 @@ tags: [arquitetura, segurança]
 # Segurança e RLS ⚠️
 
 > [!note] Mudança aprovada — AUTH-01 (2026-09-30)
-> Plano v3 aprovado pelo Rodrigo. A Fase 1a está commitada em [[2026-09-30 9bea6d6 - papeis-e-rpcs-1a]] mas **não aplicada em nenhum banco** e sem alterar policy nenhuma. O que vai mudar: tabela `profiles` com papel (`membro` / `gestor_partida` / `admin`), toda escrita via RPC `SECURITY DEFINER` com `require_role`, RLS fecha INSERT/UPDATE/DELETE direto do cliente (Fase 1c) e a leitura deixa de ser pública (Fase 2). Enquanto o commit não entrar, esta nota descreve o estado real. Contrato em [[2026-09-30 - Plano AUTH-01 login e papeis]].
+> Plano v3 aprovado pelo Rodrigo, ainda **não implementado**. O que vai mudar: tabela `profiles` com papel (`membro` / `gestor_partida` / `admin`), toda escrita via RPC `SECURITY DEFINER` com `require_role`, RLS fecha INSERT/UPDATE/DELETE direto do cliente (Fase 1c) e a leitura deixa de ser pública (Fase 2). Enquanto o commit não entrar, esta nota descreve o estado real. Contrato em [[2026-09-30 - Plano AUTH-01 login e papeis]].
 
 ## O modelo pretendido
 `SPEC.md` diz: *"leitura pública, escrita só pro admin logado"*, sendo o admin **um usuário criado no Supabase Auth**.

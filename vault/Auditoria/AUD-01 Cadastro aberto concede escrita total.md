@@ -12,7 +12,7 @@ revisar-quando: o app sair do círculo de amigos
 > **Reabrir este achado antes de levar o produto para qualquer cliente.** No momento em que existir um usuário que não seja da turma, isso vira bloqueador de release: hoje qualquer pessoa que se cadastre pode apagar todo o histórico. A correção está descrita abaixo e leva minutos.
 
 > [!note] Reabertura planejada — 2026-09-30
-> O card [[AUTH-01 Login por usuário e papéis]] (Backlog, sem prazo) absorve este achado: login por usuário com 3 papéis e decisão sobre backend próprio. Plano aprovado pelo Rodrigo em 2026-09-30; passo 1a commitado em [[2026-09-30 9bea6d6 - papeis-e-rpcs-1a]] (aditivo, não muda policy). Este achado muda pra `corrigido` quando a migration **1c-b** (restritiva) entrar: plano aprovado em [[2026-09-30 - Plano AUTH-01 passo 1c]]. Ver [[2026-09-30 - Plano AUTH-01 login e papeis]].
+> O card [[AUTH-01 Login por usuário e papéis]] (Backlog, sem prazo) absorve este achado: login por usuário com 3 papéis e decisão sobre backend próprio. Plano aprovado pelo Rodrigo em 2026-09-30; a implementação começa pelo passo 1a (Tabela). Este achado muda pra `corrigido` quando o commit que fecha o cadastro e amarra as policies a papel entrar. Ver [[2026-09-30 - Plano AUTH-01 login e papeis]].
 
 **Severidade:** 🔴 CRÍTICO · **Onde:** `schema.sql:212-233` + configuração do projeto Supabase · **Afeta:** produção **e** homologação
 

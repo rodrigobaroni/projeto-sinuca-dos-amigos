@@ -18,7 +18,7 @@ Análise completa do app web, executada contra o [[Banco de Homologação]] (11 
 | [[AUD-03 Record lavador é fictício\|AUD-03]] | Record "lavador / 7x0" é fictício | 🟠 ALTO | ✅ corrigido em 20/08 — 140 → 0 |
 | [[AUD-04 Maratonista usa dia UTC\|AUD-04]] | "Maratonista" usa dia UTC | 🟠 ALTO | ✅ corrigido em 20/08 |
 | [[AUD-05 Realtime quebra a ordem cronológica\|AUD-05]] | Realtime quebra a ordem cronológica | 🟠 ALTO | ✅ corrigido em 20/08 |
-| [[AUD-06 Perda de bolas no ball_log\|AUD-06]] | Perda de bolas no `ball_log` | 🟠 ALTO | 🟡 parcial em 20/08; resolvido por construção na Fase 1b do AUTH-01 (RPC com `for update`), fecha de vez na 1c |
+| [[AUD-06 Perda de bolas no ball_log\|AUD-06]] | Perda de bolas no `ball_log` | 🟠 ALTO | 🟡 parcial em 20/08 — falta multi-mesa |
 | [[AUD-11 Limpar a data derruba o app\|AUD-11]] | Limpar o campo de data derruba o app | 🟠 ALTO | ✅ corrigido em 20/08 |
 | [[AUD-07 Duplo clique cria partida duplicada\|AUD-07]] | Duplo clique cria partida duplicada | 🟡 MÉDIO | ✅ corrigido em 20/08 |
 | [[AUD-08 Configurações vivem no localStorage\|AUD-08]] | Configurações de jogo no `localStorage` | 🟡 MÉDIO | 🟡 parcial em 20/08 — segue no localStorage |
@@ -67,7 +67,7 @@ Vale registrar, porque é bastante coisa:
 
 **Ainda precisa de decisão:**
 11. Policies amarradas ao admin de verdade — [[AUD-01 Cadastro aberto concede escrita total]].
-12. Escrita atômica do `ball_log` (multi-mesa) — [[AUD-06 Perda de bolas no ball_log]]. Resolvida na Fase 1b do AUTH-01 via RPC com `for update`; a porta direta fecha na 1c.
+12. Escrita atômica do `ball_log` (multi-mesa) — [[AUD-06 Perda de bolas no ball_log]].
 13. Limpar o export do Figma — [[AUD-09 Dois apps e dois vite.config no mesmo repo]].
 14. Configuração de jogo no banco, com snapshot na partida — [[AUD-08 Configurações vivem no localStorage]].
 
