@@ -35,7 +35,7 @@ comment on table public.seasons is
 -- Sem policy de insert/update/delete para anon ou authenticated.
 -- Não depende de public.has_role nem de profiles (AUTH-01 fora de produção).
 grant select on public.seasons to anon, authenticated;
-revoke insert, update, delete on public.seasons from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.seasons from anon, authenticated;
 grant select, insert, update, delete on public.seasons to service_role;
 
 alter table public.seasons enable row level security;

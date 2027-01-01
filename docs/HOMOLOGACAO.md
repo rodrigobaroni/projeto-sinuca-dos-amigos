@@ -140,4 +140,6 @@ psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_seasons_readonly.s
 ```
 
 Leitura continua pública. Não há policy de insert/update/delete para anon
-nem authenticated. Temporada nova entra só por SQL.
+nem authenticated. O revoke também tira TRUNCATE, REFERENCES e TRIGGER,
+porque o Supabase concede isso por padrão e TRUNCATE não passa por RLS.
+Temporada nova entra só por SQL.

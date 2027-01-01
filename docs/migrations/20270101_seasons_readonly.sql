@@ -15,6 +15,6 @@ create policy "leitura publica seasons"
   using (true);
 
 grant select on public.seasons to anon, authenticated;
-revoke insert, update, delete on public.seasons from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.seasons from anon, authenticated;
 
 commit;

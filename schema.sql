@@ -319,7 +319,7 @@ alter table attendance enable row level security;
 alter table public.seasons enable row level security;
 
 grant select on public.seasons to anon, authenticated;
-revoke insert, update, delete on public.seasons from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.seasons from anon, authenticated;
 grant select, insert, update, delete on public.seasons to service_role;
 
 -- Leitura publica

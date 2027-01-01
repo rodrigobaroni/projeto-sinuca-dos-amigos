@@ -28,7 +28,7 @@ Enquanto todas as partidas históricas estiverem dentro de 2026, o ranking da te
 - Somente leitura, para quem já aplicou a versão com escrita: `docs/migrations/20270101_seasons_readonly.sql`
 - Rollback: `docs/migrations/20270101_drop_seasons_rollback.sql` + revert do front
 
-Leitura pública. Sem policy de escrita para `anon` ou `authenticated`. Não depende de `has_role`.
+Leitura pública. Sem policy de escrita para `anon` ou `authenticated`. O revoke também tira TRUNCATE, REFERENCES e TRIGGER, porque TRUNCATE não passa por RLS. Não depende de `has_role`.
 
 ## Criar a temporada 2028
 Só por SQL, na virada de 01/01/2028 às 12h00 BRT (`15:00Z`). Fecha 2027 e abre 2028. O índice único impede duas temporadas `is_current`.

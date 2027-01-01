@@ -15,7 +15,9 @@ Arquivos:
 | [`20270101_drop_seasons_rollback.sql`](20270101_drop_seasons_rollback.sql) | Rollback do banco (`DROP TABLE`) |
 
 Leitura de `seasons` é pública. Não há policy de escrita para anon nem
-authenticated. O app só lê a tabela. Temporada nova entra só por migração SQL.
+authenticated. O revoke tira também TRUNCATE, REFERENCES e TRIGGER: o
+Supabase concede isso por padrão em tabela nova, e TRUNCATE não passa por RLS.
+O app só lê a tabela. Temporada nova entra só por migração SQL.
 Não depende de `public.has_role` nem de `profiles`: AUTH-01 não vai para
 produção agora.
 
