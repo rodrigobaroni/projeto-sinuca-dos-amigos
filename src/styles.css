@@ -138,7 +138,7 @@ header{
 .player-season-compare{margin:0 0 14px}
 .panel-season-badge{display:inline-flex;margin:0 0 12px}
 .match-day-group{display:grid;gap:8px;margin-bottom:14px;min-width:0}
-.match-day-label{margin:0 0 8px}
+.match-day-label{grid-column:1/-1;margin:0 0 8px}
 .rules-modal-bg{
   position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:80;
   display:flex;align-items:center;justify-content:center;
@@ -333,9 +333,9 @@ label.fld span{display:block;font-family:'Space Mono';font-size:11px;letter-spac
 
 /* ---------- Match feed ---------- */
 .match{display:flex;align-items:center;gap:8px;padding:12px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
-.match .side{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.match .side{flex:1 1 0;display:flex;align-items:center;gap:8px;min-width:0}
 .match .side.right{justify-content:flex-end;text-align:right}
-.match .pname{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match .pname{flex:1 1 auto;min-width:0;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .match .pname.win{color:var(--gold)}
 .match .vs{font-family:'Anton';color:var(--muted);font-size:13px;flex:0 0 auto;padding:0 2px}
 .match .date{font-family:'Space Mono';font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
@@ -914,7 +914,7 @@ button.card,button.rank-row,button.match,button.select{font:inherit;color:inheri
 .live-label .eyebrow{color:var(--chalk)}
 .live-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:10px}
 .live-row span{color:var(--muted)}
-.match-center{text-align:center}
+.match-center{flex:0 0 auto;text-align:center}
 .month-summary{margin:0 0 14px}
 .month-summary b{color:var(--gold)}
 .rules-subtitle{margin:8px 0 12px}
