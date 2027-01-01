@@ -1,0 +1,10 @@
+---
+tags: [registro]
+---
+# 2027-01-01 - Ranking geral pelo Wilson
+
+O ranking da temporada e o Geral passaram a usar a mesma `rankedByWilson` do Dia de Jogatina. A fórmula é o limite inferior de Wilson, não uma curva de Laufer. Ver [[ADR-005 Ranking pelo limite inferior de Wilson]].
+
+Nas 1.955 partidas de 2026 em HML, o campeão troca de Felipe Kchevi para Rodrigo Baroni.
+
+Relacionado: [[Estatísticas e Ranking]] · [[Diario de Trabalho]]

@@ -1,5 +1,5 @@
 import { calendarYear } from "../utils/date.js";
-import { computeDoublesStats, computeStats, rankedFrom } from "./stats.js";
+import { computeDoublesStats, computeStats, rankedByWilson } from "./stats.js";
 
 export const ALL_SEASONS_SLUG = "all";
 
@@ -60,11 +60,11 @@ export function filterMatchesBySeason(matches = [], season) {
 }
 
 export function rankingForSeason(players, matches, season) {
-  return rankedFrom(computeStats(players, filterMatchesBySeason(matches, season)));
+  return rankedByWilson(computeStats(players, filterMatchesBySeason(matches, season)));
 }
 
 export function doublesRankingForSeason(players, matches, season) {
-  return rankedFrom(computeDoublesStats(players, filterMatchesBySeason(matches, season)));
+  return rankedByWilson(computeDoublesStats(players, filterMatchesBySeason(matches, season)));
 }
 
 export function seasonChampion(players, matches, season) {

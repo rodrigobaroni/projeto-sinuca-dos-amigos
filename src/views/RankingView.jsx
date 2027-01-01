@@ -93,7 +93,7 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
       </div>
       <p className="ranking-hint">
         {scope === "season"
-          ? "Ranking da temporada ordenado por vitórias (desempate por aproveitamento)."
+          ? "Ranking da temporada e o Geral ordenam pelo limite inferior de Wilson, o mesmo critério do Dia de Jogatina."
           : "Dia de Jogatina (12h–12h BRT): ordenado pelo limite inferior de Wilson — justo mesmo com poucas partidas."}
       </p>
       {showWelcome ? (

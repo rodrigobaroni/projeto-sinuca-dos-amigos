@@ -5,6 +5,7 @@ tags: [registro, moc]
 
 Índice cronológico invertido (mais recente primeiro) das sessões de trabalho registradas no vault.
 
+- [[2027-01-01 - Ranking geral pelo Wilson]] — temporada e Geral passam a ordenar pelo mesmo Wilson do Dia de Jogatina.
 - [[2027-01-01 - Temporadas e layout 2027]] — temporadas pelo ano civil, layout aprovado, vault e 6 agentes no Orca. Sem migração em produção.
 - [[2026-09-16 - Mesas desligaveis (tablesEnabled)]] — ✅ APROVADO na reconferência final do Prumo (os 2 achados médios corrigidos via recomposição da fila em `buildQueue`; ressalva baixa no teste de madrugada de `dayScore` segue aberta). 168/168 testes, build e diff check verdes; falta só o commit.
 - [[2026-09-16 - Encadeamento paginacao e horario congelado]] — como o horário congelado alimentou a instabilidade de ordenação; números medidos contra produção pós-deploy (1073 partidas, zero id duplicado, 46 lotes empatados/12 fora de ordem).

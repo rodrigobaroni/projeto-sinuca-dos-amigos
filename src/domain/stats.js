@@ -133,8 +133,9 @@ export function wilsonLowerBound(wins, total, z = 1.96) {
   return (center - margin) / (1 + z2 / total);
 }
 
-// Ordenacao do ranking DO DIA (1x1 e 2x2). O ranking geral segue em
-// rankedFrom. O score e so criterio de ordem: nao entra nos objetos.
+// Ordenacao dos rankings 1x1 e 2x2: temporada, Geral e Dia de Jogatina.
+// rankedFrom fica para o record "mais vitorias". O score e so criterio de
+// ordem: nao entra nos objetos. Desempate: mais vitorias, menos derrotas, nome.
 export function rankedByWilson(stats) {
   return Object.values(stats)
     .map((stat) => ({ stat, score: wilsonLowerBound(stat.wins, stat.total) }))

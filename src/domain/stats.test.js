@@ -59,6 +59,15 @@ describe("stats domain", () => {
     expect(ranked.map((item) => item.id)).toEqual(["c", "a", "b"]);
   });
 
+  it("o ranking geral usa o mesmo Wilson do dia, e mais vitórias continua em rankedFrom", () => {
+    const stats = {
+      a: rec("a", "Ana", 5, 0),
+      b: rec("b", "Beto", 6, 4),
+    };
+    expect(order(rankedByWilson(stats))).toEqual(["a", "b"]);
+    expect(order(rankedFrom({ ...stats }))).toEqual(["b", "a"]);
+  });
+
   it("counts washout when the loser pots no group balls", () => {
     const records = specialRecordCounts(players, [
       {

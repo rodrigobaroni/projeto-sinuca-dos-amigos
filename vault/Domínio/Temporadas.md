@@ -18,7 +18,7 @@ O [[Dia de Jogatina]] continua das 12h00 às 12h00. A temporada não usa essa re
 Não há tabela `public.seasons`. A lista do seletor é gerada a partir dos anos que têm partida, mais o ano atual mesmo sem partidas. Em 01/01/2028 à meia-noite BRT, 2028 aparece sozinho.
 
 ## No cliente
-`src/domain/season.js` deriva o ano, filtra partidas e recalcula o ranking com `computeStats` / `rankedFrom`. O seletor global oferece a temporada atual, as encerradas e **Geral**. `src/services/supabaseRepository.js` carrega só `players`, `matches` e `match_clips`.
+`src/domain/season.js` deriva o ano, filtra partidas e recalcula o ranking com `computeStats` / `rankedByWilson`. O seletor global oferece a temporada atual, as encerradas e **Geral**. `src/services/supabaseRepository.js` carrega só `players`, `matches` e `match_clips`.
 
 ## Ranking de 2026
 As 1.955 partidas de HML caem em 2026. A última foi em 01/12/2026 23:22 BRT. O ranking da temporada 2026 coincide com o ranking geral antigo: Felipe Kchevi 564V/378D, Rodrigo Baroni 561V/288D, Anderson Kchevi 189V/238D. Coberto por `src/domain/season.test.js`.

@@ -15,7 +15,7 @@ O [[Dia de Jogatina]] continua cortando ao meio-dia. Essa regra não vale para a
 
 ## Consequências
 - A lista do seletor sai dos anos que têm partida, mais o ano atual mesmo vazio.
-- O ranking de cada ano é recalculado no cliente com `computeStats` / `rankedFrom`.
+- O ranking de cada ano é recalculado no cliente com `computeStats` / `rankedByWilson`. Ver [[ADR-005 Ranking pelo limite inferior de Wilson]].
 - Sem snapshot materializado de ranking.
 - Os SQL da tentativa com `public.seasons` ficam em `docs/migrations/descartadas/` e não se aplicam.
 - Se o HML ainda tiver essa tabela, a limpeza opcional é `docs/migrations/descartadas/20270101_drop_seasons_hml_cleanup.sql`. Agentes não executam SQL.

@@ -8,7 +8,7 @@ Fonte: `SPEC.md` na raiz do repositório.
 ## Dentro do escopo (v1)
 - Registrar partida: jogador A, jogador B, vencedor, data/hora.
 - Ordem das bolas encaçapadas — **opcional** por partida.
-- Ranking geral com vitórias, derrotas, % de aproveitamento, sequência atual e melhor sequência.
+- Ranking geral com vitórias, derrotas, % de aproveitamento, sequência atual e melhor sequência. A ordem usa o mesmo limite inferior de Wilson do dia. Ver [[ADR-005 Ranking pelo limite inferior de Wilson]].
 - Ranking por [[Dia de Jogatina]], com recorte automático de 12h até 12h do dia seguinte.
 - Histórico de partidas com filtro por nome e detalhe (incluindo ordem das bolas).
 - Confronto direto (H2H) entre dois jogadores.
