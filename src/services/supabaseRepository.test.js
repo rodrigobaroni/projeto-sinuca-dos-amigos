@@ -67,24 +67,7 @@ describe("loadScoreboard", () => {
   it("pede sempre uma fatia explícita, nunca a consulta sem range", async () => {
     const { sb, queries } = fakeSupabase({ tables: { matches: linhas(5, "m"), players: linhas(2, "p"), match_clips: [] } });
     await createRepository(sb).loadScoreboard();
-    // seasons e tabela pequena de lookup: nao pagina, igual pool_tables.
-    expect(queries.filter((query) => query.table !== "seasons").every((query) => query.range !== null)).toBe(true);
-  });
-
-  it("ordena seasons por starts_at e slug", async () => {
-    const { sb, queries } = fakeSupabase({ tables: { matches: [], players: [], match_clips: [], seasons: [] } });
-    await createRepository(sb).loadScoreboard();
-    expect(queries.find((query) => query.table === "seasons").orders).toEqual(["starts_at asc", "slug asc"]);
-  });
-
-  it("degrada seasons para lista vazia em erro, sem derrubar o placar", async () => {
-    const { sb } = fakeSupabase({
-      tables: { matches: linhas(2, "m"), players: linhas(1, "p"), match_clips: [] },
-      errors: { seasons: { message: "sem tabela" } },
-    });
-    const dados = await createRepository(sb).loadScoreboard();
-    expect(dados.seasons).toEqual([]);
-    expect(dados.matches).toHaveLength(2);
+    expect(queries.every((query) => query.range !== null)).toBe(true);
   });
 
   // O bug de produção: 1075 partidas, 1000 chegando, as 75 mais recentes

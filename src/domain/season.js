@@ -1,54 +1,57 @@
-import { playedAtMs } from "../utils/date.js";
+import { calendarYear } from "../utils/date.js";
 import { computeDoublesStats, computeStats, rankedFrom } from "./stats.js";
 
 export const ALL_SEASONS_SLUG = "all";
 
-// Seed local: o front continua filtrando mesmo antes da tabela `seasons`
-// existir no banco. 15:00Z = 12:00 BRT, alinhado ao Dia de Jogatina.
-export const DEFAULT_SEASONS = [
-  {
-    slug: "2026",
-    label: "Temporada 2026",
-    starts_at: "2026-01-01T15:00:00.000Z",
-    ends_at: "2027-01-01T15:00:00.000Z",
-    is_current: false,
-  },
-  {
-    slug: "2027",
-    label: "Temporada 2027",
-    starts_at: "2027-01-01T15:00:00.000Z",
-    ends_at: null,
-    is_current: true,
-  },
-];
+// Temporada = ano civil da data da partida em America/Sao_Paulo.
+// Virada à meia-noite de 01/01. O Dia de Jogatina continua às 12h00.
+export function seasonYear(ts) {
+  return calendarYear(ts);
+}
 
-export function resolveSeasons(rows) {
-  return Array.isArray(rows) && rows.length ? rows : DEFAULT_SEASONS;
+export function currentSeasonYear(now = Date.now()) {
+  return seasonYear(now);
+}
+
+function seasonFromYear(year, currentYear) {
+  return {
+    slug: String(year),
+    label: `Temporada ${year}`,
+    year: String(year),
+    is_current: String(year) === String(currentYear),
+  };
+}
+
+// Anos que têm partida, mais o ano atual mesmo vazio. 2028 entra sozinho na virada.
+export function buildSeasons(matches = [], now = Date.now()) {
+  const currentYear = currentSeasonYear(now);
+  const years = new Set();
+  if (currentYear) years.add(currentYear);
+  for (const match of matches) {
+    const year = seasonYear(match?.played_at);
+    if (year) years.add(year);
+  }
+  return [...years]
+    .sort((a, b) => b.localeCompare(a))
+    .map((year) => seasonFromYear(year, currentYear));
 }
 
 export function seasonBySlug(seasons, slug) {
   return (seasons || []).find((season) => season.slug === slug) || null;
 }
 
-export function currentSeason(seasons = DEFAULT_SEASONS) {
-  return (seasons || []).find((season) => season.is_current) || seasons[seasons.length - 1] || DEFAULT_SEASONS[1];
+export function currentSeason(seasons = []) {
+  return (seasons || []).find((season) => season.is_current) || seasons[0] || seasonFromYear(currentSeasonYear(), currentSeasonYear());
 }
 
 export function isAllSeasons(season) {
   return !season || season.slug === ALL_SEASONS_SLUG;
 }
 
-// Início inclusivo, fim exclusivo: 12:00 da virada pertence só à temporada
-// que começa, igual a matchesInRange no Dia de Jogatina.
 export function matchInSeason(match, season) {
   if (isAllSeasons(season)) return true;
-  const playedAt = playedAtMs(match);
-  if (playedAt === null) return false;
-  const start = new Date(season.starts_at).getTime();
-  if (!Number.isFinite(start) || playedAt < start) return false;
-  if (!season.ends_at) return true;
-  const end = new Date(season.ends_at).getTime();
-  return Number.isFinite(end) ? playedAt < end : true;
+  const year = seasonYear(match?.played_at);
+  return Boolean(year) && year === String(season.slug || season.year || "");
 }
 
 export function filterMatchesBySeason(matches = [], season) {
@@ -68,16 +71,17 @@ export function seasonChampion(players, matches, season) {
   return rankingForSeason(players, matches, season).find((row) => row.total > 0) || null;
 }
 
-export function seasonStatus(season) {
+export function seasonStatus(season, currentYear = currentSeasonYear()) {
   if (isAllSeasons(season)) return "historico";
-  if (season.is_current) return "ativa";
-  return "encerrada";
+  const year = String(season?.year || season?.slug || "");
+  if (year && year < String(currentYear)) return "encerrada";
+  return "ativa";
 }
 
-export function seasonSelectOptions(seasons = DEFAULT_SEASONS) {
+export function seasonSelectOptions(seasons = []) {
   const ordered = (seasons || []).slice().sort((a, b) => {
     if (a.is_current !== b.is_current) return a.is_current ? -1 : 1;
-    return String(b.starts_at).localeCompare(String(a.starts_at));
+    return String(b.slug).localeCompare(String(a.slug));
   });
   return [
     ...ordered.map((season) => ({

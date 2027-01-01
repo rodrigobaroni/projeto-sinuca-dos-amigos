@@ -7,9 +7,10 @@ import { NAV } from "./constants.js";
 import { upsertMatch } from "./domain/match.js";
 import {
   ALL_SEASONS_SLUG,
+  buildSeasons,
   currentSeason,
+  currentSeasonYear,
   filterMatchesBySeason,
-  resolveSeasons,
   seasonBadgeLabel,
   seasonBySlug,
   seasonChampion,
@@ -37,7 +38,6 @@ export function App({ supabaseClient }) {
   const [players, setPlayers] = useState([]);
   const [matches, setMatches] = useState([]);
   const [clips, setClips] = useState([]);
-  const [seasons, setSeasons] = useState(() => resolveSeasons([]));
   const [selectedSeasonSlug, setSelectedSeasonSlug] = useState(() => window.localStorage.getItem(SELECTED_SEASON_KEY) || "");
   const [rulesOpen, setRulesOpen] = useState(false);
   const [currentPlayerId, setCurrentPlayerId] = useState(() => queryPlayerId || window.localStorage.getItem(CURRENT_PLAYER_KEY) || "");
@@ -55,11 +55,12 @@ export function App({ supabaseClient }) {
 
   const finished = useMemo(() => matches.filter((match) => match.status !== "live" && (match.winner_id || match.winner_side)), [matches]);
   const liveMatches = useMemo(() => matches.filter((match) => match.status === "live"), [matches]);
+  const seasons = useMemo(() => buildSeasons(matches), [matches]);
   const activeSeason = currentSeason(seasons);
   const selectedSeason = selectedSeasonSlug === ALL_SEASONS_SLUG
     ? { slug: ALL_SEASONS_SLUG, label: "Geral" }
     : (seasonBySlug(seasons, selectedSeasonSlug) || activeSeason);
-  const selectedStatus = seasonStatus(selectedSeason);
+  const selectedStatus = seasonStatus(selectedSeason, currentSeasonYear());
   const seasonFinished = useMemo(() => filterMatchesBySeason(finished, selectedSeason), [finished, selectedSeason]);
   const seasonLiveMatches = useMemo(() => filterMatchesBySeason(liveMatches, selectedSeason), [liveMatches, selectedSeason]);
   const stats = useMemo(() => computeStats(players, seasonFinished), [players, seasonFinished]);
@@ -108,7 +109,6 @@ export function App({ supabaseClient }) {
       setPlayers(data.players);
       setMatches(data.matches);
       setClips(data.clips || []);
-      setSeasons(resolveSeasons(data.seasons));
       try {
         setAuditLogs(await repo.listAuditLogs());
       } catch {
@@ -402,7 +402,7 @@ export function App({ supabaseClient }) {
             <div className="eyebrow">como funciona</div>
             <h3 id="rules-modal-title" className="display-title">Regras & Critérios</h3>
             <p className="rules-lead">
-              <strong>Temporadas:</strong> cada ano começa zerado em 01/01 às 12h00 BRT (respeitando a virada da madrugada). O histórico de anos anteriores fica sempre acessível no seletor do topo.<br /><br />
+              <strong>Temporadas:</strong> cada ano civil começa zerado à meia-noite de 01/01 no horário de Brasília. O histórico de anos anteriores fica sempre acessível no seletor do topo.<br /><br />
               <strong>Dia de Jogatina:</strong> conta das 12h00 do dia escolhido até 12h00 do dia seguinte. O ranking do dia ordena pelo limite inferior de Wilson para ser justo mesmo com poucos jogos.<br /><br />
               <strong>Ranking da Temporada:</strong> ordena por total de vitórias em partidas 1x1 (desempate por aproveitamento).
             </p>

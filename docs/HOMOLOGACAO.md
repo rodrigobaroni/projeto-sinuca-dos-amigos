@@ -117,29 +117,21 @@ Daqui pra frente, teste sempre com `npm run dev:hml` / `npm run build:hml`.
 Reserve `npm run dev` / `npm run build` (que usam `.env.local`) só para
 publicar de verdade em produção.
 
-## Parte 5 — Migration de temporadas (2027)
+## Parte 5 — Temporadas (2027), sem migração
 
-A tabela `public.seasons` é aditiva e **não altera** `matches`. Aplique
-primeiro em HML, nunca em produção sem o procedimento de
-[`docs/migrations/PRODUCAO-20270101-seasons.md`](migrations/PRODUCAO-20270101-seasons.md).
+A temporada é o ano civil de `played_at` em `America/Sao_Paulo`. A virada é
+à **meia-noite de 01/01** no horário de Brasília. O app não lê nem escreve
+`public.seasons`, e produção não recebe SQL.
 
-Com a URI direta de **homologação**:
+O deploy preview do PR aponta para este banco de HML. Confira no preview:
 
-```bash
-export HML_DB="postgresql://postgres:SENHA_HML@HOST_HML.supabase.co:5432/postgres"
-psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_add_seasons.sql
-```
+- 2027 abre zerado se ainda não houver partida depois de 01/01/2027 00:00 BRT.
+- 2026 mantém o ranking histórico.
+- Nenhuma partida de 2026 cai em 2027. A última partida de HML foi em 01/12/2026.
 
-Rollback em HML: `docs/migrations/20270101_drop_seasons_rollback.sql`.
-
-Se a versão anterior já estiver aplicada (com policy de escrita), deixe
-`seasons` somente leitura:
-
-```bash
-psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_seasons_readonly.sql
-```
-
-Leitura continua pública. Não há policy de insert/update/delete para anon
-nem authenticated. O revoke também tira TRUNCATE, REFERENCES e TRIGGER,
-porque o Supabase concede isso por padrão e TRUNCATE não passa por RLS.
-Temporada nova entra só por SQL.
+HML pode ainda ter a tabela `public.seasons` da tentativa anterior. O front
+novo ignora essa tabela. Se quiser removê-la, o SQL opcional está em
+[`docs/migrations/descartadas/20270101_drop_seasons_hml_cleanup.sql`](migrations/descartadas/20270101_drop_seasons_hml_cleanup.sql).
+Agentes não executam esse SQL. Os arquivos descartados estão em
+[`docs/migrations/descartadas/`](migrations/descartadas/README.md).
+Ver também [`docs/migrations/PRODUCAO-20270101-seasons.md`](migrations/PRODUCAO-20270101-seasons.md).

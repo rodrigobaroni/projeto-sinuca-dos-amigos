@@ -6,45 +6,24 @@ tags: [domínio, temporadas]
 A partir de 2027 o ranking zera a cada temporada e o histórico anterior continua consultável. Decisão: [[ADR-001 Modelo de Temporadas 2027]].
 
 ## Modelo
-Tabela aditiva `public.seasons` (`slug`, `label`, `starts_at`, `ends_at`, `is_current`). **`matches` não ganha `season_id`.** A partida entra na temporada pelo `played_at`.
+Cada ano civil é uma temporada. **`matches` não ganha `season_id`.** A partida entra na temporada pelo ano de `played_at` em `America/Sao_Paulo`.
 
-Virada às **12h00 BRT** (`15:00Z`), a mesma regra do [[Dia de Jogatina]]:
-- 2026: `2026-01-01T15:00:00Z` → `2027-01-01T15:00:00Z` (fim exclusivo)
-- 2027: `2027-01-01T15:00:00Z` → aberta (`ends_at` nulo), `is_current = true`
+Virada à **meia-noite de 01/01** no horário de Brasília (`03:00Z` enquanto o Brasil estiver em UTC−3):
+- 31/12/2026 23:59 BRT pertence a 2026
+- 01/01/2027 00:00 BRT pertence a 2027
+- 01/01/2027 01:30 BRT também pertence a 2027
 
-Uma partida às 01h30 BRT de 01/01/2027 ainda pertence a 2026.
+O [[Dia de Jogatina]] continua das 12h00 às 12h00. A temporada não usa essa regra.
+
+Não há tabela `public.seasons`. A lista do seletor é gerada a partir dos anos que têm partida, mais o ano atual mesmo sem partidas. Em 01/01/2028 à meia-noite BRT, 2028 aparece sozinho.
 
 ## No cliente
-`src/domain/season.js` filtra partidas e recalcula o ranking com `computeStats` / `rankedFrom`. O seletor global oferece a temporada atual, as encerradas e **Geral**. O front só lê `seasons` (`src/services/supabaseRepository.js`); não insere, não altera e não apaga.
-
-Se a tabela ainda não existir no banco, o front cai no seed local `DEFAULT_SEASONS` — o placar não quebra.
+`src/domain/season.js` deriva o ano, filtra partidas e recalcula o ranking com `computeStats` / `rankedFrom`. O seletor global oferece a temporada atual, as encerradas e **Geral**. `src/services/supabaseRepository.js` carrega só `players`, `matches` e `match_clips`.
 
 ## Ranking de 2026
-Enquanto todas as partidas históricas estiverem dentro de 2026, o ranking da temporada 2026 coincide com o ranking geral antigo. Coberto por `src/domain/season.test.js`.
+As 1.955 partidas de HML caem em 2026. A última foi em 01/12/2026 23:22 BRT. O ranking da temporada 2026 coincide com o ranking geral antigo: Felipe Kchevi 564V/378D, Rodrigo Baroni 561V/288D, Anderson Kchevi 189V/238D. Coberto por `src/domain/season.test.js`.
 
-## Migração
-- HML: `docs/migrations/20270101_add_seasons.sql`
-- Produção (pendente de aprovação): `docs/migrations/PRODUCAO-20270101-seasons.md`
-- Somente leitura, para quem já aplicou a versão com escrita: `docs/migrations/20270101_seasons_readonly.sql`
-- Rollback: `docs/migrations/20270101_drop_seasons_rollback.sql` + revert do front
-
-Leitura pública. Sem policy de escrita para `anon` ou `authenticated`. O revoke também tira TRUNCATE, REFERENCES e TRIGGER, porque TRUNCATE não passa por RLS. Não depende de `has_role`.
-
-## Criar a temporada 2028
-Só por SQL, na virada de 01/01/2028 às 12h00 BRT (`15:00Z`). Fecha 2027 e abre 2028. O índice único impede duas temporadas `is_current`.
-
-```sql
-begin;
-
-update public.seasons
-set ends_at = '2028-01-01T15:00:00Z',
-    is_current = false
-where slug = '2027';
-
-insert into public.seasons (slug, label, starts_at, ends_at, is_current)
-values ('2028', 'Temporada 2028', '2028-01-01T15:00:00Z', null, true);
-
-commit;
-```
+## Banco
+Produção não recebe migração. Os SQL da tentativa anterior estão em `docs/migrations/descartadas/` e não se aplicam. Se o HML ainda tiver `public.seasons`, a limpeza opcional é `docs/migrations/descartadas/20270101_drop_seasons_hml_cleanup.sql`. Agentes não executam SQL.
 
 Relacionado: [[Estatísticas e Ranking]] · [[Layout 2027]] · [[Modelo de Dados]]
