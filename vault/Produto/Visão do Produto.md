@@ -10,7 +10,7 @@ App recreativo para registrar e consultar o histórico de partidas de sinuca de 
 - **O admin (escrita).** Um único usuário logado registra partidas, cadastra jogadores e opera a [[Partida ao Vivo]].
 
 ## O que o app entrega
-1. **Ranking geral** — vitórias, derrotas, aproveitamento, sequência atual e melhor sequência. Ver [[Estatísticas e Ranking]].
+1. **Ranking geral** — vitórias, derrotas, aproveitamento, sequência atual e melhor sequência. A ordem é o limite inferior de Wilson, igual ao dia. Ver [[Estatísticas e Ranking]].
 2. **Ranking do dia de jogatina** — recorte de 12h às 12h do dia seguinte, porque a jogatina vira a madrugada. Ver [[Dia de Jogatina]].
 3. **Histórico de partidas** com filtro por nome e detalhe da ordem das bolas.
 4. **Confronto direto (H2H)** entre dois jogadores.

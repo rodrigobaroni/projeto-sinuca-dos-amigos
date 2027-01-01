@@ -55,6 +55,7 @@ Documentação viva do projeto **Sinuca dos Amigos**. Abra esta pasta (`vault/`)
 - [[ADR-002 Arquitetura de Layout e Navegação]]
 - [[ADR-003 Estrutura de Agentes com Superpowers]]
 - [[ADR-004 Política de Backup e Produção]]
+- [[ADR-005 Ranking pelo limite inferior de Wilson]]
 
 ### Agentes
 - [[Time de Agentes]] — 6 papéis no Orca; o time Maestri segue existindo até o Rodrigo decidir

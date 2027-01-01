@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { computeStats, rankedFrom } from "./stats.js";
+import { computeStats, rankedByWilson, rankedFrom, splitRankingByMinimum } from "./stats.js";
 import {
   ALL_SEASONS_SLUG,
   buildSeasons,
@@ -100,27 +100,52 @@ describe("temporadas derivadas do ano", () => {
       match("6", "2026-08-01T22:00:00.000Z", "c", "b", "c"),
     ];
     const seasons = buildSeasons(matches2026, "2027-01-02T15:00:00.000Z");
-    const rankingAtual = rankedFrom(computeStats(players, matches2026));
+    const rankingAtual = rankedByWilson(computeStats(players, matches2026));
     const ranking2026 = rankingForSeason(players, matches2026, seasonBySlug(seasons, "2026"));
     expect(ranking2026.map((row) => ({ id: row.id, wins: row.wins, losses: row.losses, total: row.total })))
       .toEqual(rankingAtual.map((row) => ({ id: row.id, wins: row.wins, losses: row.losses, total: row.total })));
   });
 
-  it("ranking de 2026 dos dados de HML mantém Felipe 564V, Rodrigo 561V e Anderson 189V", () => {
+  it("ranking da temporada ordena pelo mesmo Wilson do dia, não pelo total de vitórias", () => {
+    const matches = [
+      ...Array.from({ length: 5 }, (_, i) => match(`a${i}`, "2026-06-23T20:52:00.000Z", "a", "a", "c")),
+      ...Array.from({ length: 6 }, (_, i) => match(`b${i}`, "2026-06-24T20:52:00.000Z", "b", "b", "c")),
+      ...Array.from({ length: 4 }, (_, i) => match(`c${i}`, "2026-06-25T20:52:00.000Z", "c", "b", "c")),
+    ];
+    const seasons = buildSeasons(matches, "2027-01-02T15:00:00.000Z");
+    const ranking = rankingForSeason(players, matches, seasonBySlug(seasons, "2026"));
+    expect(ranking.filter((row) => row.total > 0).map((row) => row.id)).toEqual(["a", "b", "c"]);
+    expect(rankedFrom(computeStats(players, matches)).filter((row) => row.total > 0).map((row) => row.id)).toEqual(["b", "a", "c"]);
+  });
+
+  it("ranking de 2026 dos dados de HML segue o Wilson e o campeão passa a ser Rodrigo", () => {
     const fixture = JSON.parse(readFileSync(new URL("./fixtures/hml-2026-ranking.json", import.meta.url), "utf8"));
     const finished = fixture.matches.filter((item) => item.status !== "live" && (item.winner_id || item.winner_side));
     const seasons = buildSeasons(finished, "2027-01-01T16:00:00.000Z");
     const ranking2026 = rankingForSeason(fixture.players, finished, seasonBySlug(seasons, "2026")).filter((row) => row.total > 0);
-    const rankingAtual = rankedFrom(computeStats(fixture.players, finished)).filter((row) => row.total > 0);
+    const rankingWilson = rankedByWilson(computeStats(fixture.players, finished)).filter((row) => row.total > 0);
+    const rankingVitorias = rankedFrom(computeStats(fixture.players, finished)).filter((row) => row.total > 0);
     const ranking2027 = rankingForSeason(fixture.players, finished, seasonBySlug(seasons, "2027"));
+    const geral = rankingForSeason(fixture.players, finished, { slug: ALL_SEASONS_SLUG }).filter((row) => row.total > 0);
 
-    expect(ranking2026.slice(0, 3).map((row) => [row.name, row.wins, row.losses])).toEqual([
+    expect(rankingVitorias.slice(0, 3).map((row) => [row.name, row.wins, row.losses])).toEqual([
       ["Felipe Kchevi", 564, 378],
       ["Rodrigo Baroni", 561, 288],
       ["Anderson Kchevi", 189, 238],
     ]);
+    const classified2026 = splitRankingByMinimum(ranking2026, finished.length);
+    expect(classified2026.minimum).toBe(98);
+    expect(classified2026.classified).toHaveLength(9);
+    expect(classified2026.classified.slice(0, 3).map((row) => [row.name, row.wins, row.losses])).toEqual([
+      ["Rodrigo Baroni", 561, 288],
+      ["Felipe Kchevi", 564, 378],
+      ["Rodrigo Costa", 159, 125],
+    ]);
+    expect(classified2026.pending.find((row) => row.name === "Ramon quaresma")).toMatchObject({ total: 15, missing: 83 });
+    expect(seasonChampion(fixture.players, finished, seasonBySlug(seasons, "2026"))).toMatchObject({ name: "Rodrigo Baroni", wins: 561 });
     expect(ranking2026.map((row) => [row.id, row.wins, row.losses, row.total]))
-      .toEqual(rankingAtual.map((row) => [row.id, row.wins, row.losses, row.total]));
+      .toEqual(rankingWilson.map((row) => [row.id, row.wins, row.losses, row.total]));
+    expect(geral.map((row) => row.id)).toEqual(ranking2026.map((row) => row.id));
     expect(ranking2027.every((row) => row.total === 0)).toBe(true);
     expect(filterMatchesBySeason(finished, seasonBySlug(seasons, "2026"))).toHaveLength(finished.length);
     expect(filterMatchesBySeason(finished, seasonBySlug(seasons, "2027"))).toHaveLength(0);

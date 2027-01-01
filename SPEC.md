@@ -11,9 +11,14 @@ consultar pela galera.
 - Ranking geral (vitórias, derrotas, % aproveitamento, sequência atual e melhor sequência).
 - Ranking por dia de jogatina, com recorte automático de 12h do dia escolhido
   até 12h do dia seguinte, pensado para partidas que viram a madrugada.
-  Só o ranking do dia (1x1 e 2x2) ordena pelo limite inferior de Wilson
-  (z=1,96), que não premia amostra pequena; o score não aparece na tela.
-  O ranking geral e o de duplas geral seguem por vitórias.
+  O ranking do dia, o da temporada e o Geral (1x1 e 2x2) ordenam pelo
+  limite inferior de Wilson (z=1,96), que não premia amostra pequena; o
+  score não aparece na tela. Empate no score desempata por mais vitórias,
+  menos derrotas e nome. Na temporada e no Geral, entra quem jogou pelo
+  menos 5% das partidas do recorte, arredondado para cima, com piso de 1.
+  Quem não atinge o mínimo aparece em "Em classificação". Campeão e Hall
+  só consideram classificados. O ranking do Dia de Jogatina não usa esse
+  mínimo. O record "mais vitórias" continua contando vitórias.
 - Histórico de partidas com filtro por nome e detalhe (incluindo ordem das bolas).
 - Confronto direto (head-to-head) entre dois jogadores.
 - Perfil do jogador com stats e últimos jogos.

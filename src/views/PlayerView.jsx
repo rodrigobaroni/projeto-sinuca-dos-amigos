@@ -202,7 +202,11 @@ export function PlayerView({ players, finished, stats, clips = [], selectedPlaye
                   <div className="eyebrow">comparativo {season?.slug || "temporada"} vs geral</div>
                   <div className="rank-sub">
                     Geral: {compareStats[selectedPlayer].wins}V · {compareStats[selectedPlayer].losses}D · {compareStats[selectedPlayer].pct}%
-                    {rankedAll.length ? ` · posição geral ${Math.max(1, rankedAll.findIndex((item) => item.id === selectedPlayer) + 1)}º` : ""}
+                    {(() => {
+                      const index = rankedAll.findIndex((item) => item.id === selectedPlayer);
+                      if (index >= 0) return ` · posição geral ${index + 1}º`;
+                      return compareStats[selectedPlayer].total ? " · em classificação no geral" : "";
+                    })()}
                   </div>
                 </div>
               )}

@@ -32,17 +32,24 @@ Campos produzidos:
 > Antes, `history` era preenchido na ordem recebida do array (sem reordenar), e o perdedor era lido de `match.winner_id` cru — uma partida sem `winner_id` (finalizada só com `winner_side`) gerava derrota fantasma para `player_a`. Agora `computeStats` roda `sortByPlayedAt()` antes de montar o `history`, e usa `singlesOutcome()` para resolver vencedor/perdedor; partida sem vencedor definido é ignorada. Ver [[AUD-05 Realtime quebra a ordem cronológica]] e [[AUD-10 Achados latentes e menores]] (L1).
 
 ## `rankedFrom(stats)`
-Critérios de desempate, em ordem:
-1. Mais vitórias
-2. Maior aproveitamento (`pct`)
-3. **Menos** derrotas
-4. Nome (alfabético)
+Ordena por vitórias. Continua em uso só no record **mais vitórias**. Desempate: mais vitórias, maior aproveitamento, menos derrotas, nome.
+
+## `wilsonLowerBound` e `rankedByWilson`
+O ranking do dia, o da temporada e o Geral usam a mesma função `rankedByWilson`. A fórmula é o limite inferior de Wilson, com `z = 1,96`. Não é curva de Laufer, Laplace nem Bayes. Detalhe em [[ADR-005 Ranking pelo limite inferior de Wilson]].
+
+Desempate: maior score, mais vitórias, menos derrotas, nome. O score não aparece na tela.
+
+Em uma frase: fica na frente quem ganha com frequência e já jogou o bastante para essa taxa ser confiável.
 
 ## Ranking por temporada
-O App filtra `finished` com `filterMatchesBySeason` antes de `computeStats`. O ranking de 2026, enquanto só houver partidas daquela janela, coincide com o ranking geral antigo. Ver [[Temporadas]].
+O App filtra `finished` com `filterMatchesBySeason` antes de `computeStats` e ordena com `rankedByWilson`. O Geral usa o mesmo critério sobre todas as partidas. Ver [[Temporadas]].
+
+Para entrar no ranking da temporada ou do Geral, o jogador precisa de pelo menos 5% das partidas daquele recorte, arredondado para cima, com piso de 1 (`rankingMinMatches`). Quem fica abaixo aparece em **Em classificação**, com as partidas que faltam. Campeão e Hall usam só os classificados. O Dia de Jogatina não aplica esse mínimo.
+
+Em 2026, nas 1.955 partidas de HML, o mínimo é 98. O campeão continua Rodrigo Baroni (561V/288D). Só 9 jogadores se classificam.
 
 ## Ranking do dia
-`RankingView.jsx` recalcula tudo para a janela do [[Dia de Jogatina]] selecionado — `computeStats(players, periodSingles)` — em vez de filtrar o ranking geral. Está correto: sequências dentro de uma noite são sequências daquela noite.
+`RankingView.jsx` recalcula tudo para a janela do [[Dia de Jogatina]] selecionado — `computeStats(players, periodSingles)` — e ordena com a mesma `rankedByWilson`. Sequências dentro de uma noite são sequências daquela noite.
 
 ## Confronto direto (H2H)
 `h2hRecords(players, matches)` agrupa por par ordenado de ids e produz "clássico da resenha" (par que mais se enfrentou), "freguês" e "carrasco".
@@ -57,4 +64,4 @@ O App filtra `finished` com `filterMatchesBySeason` antes de `computeStats`. O r
 ```
 Esses números conferem — o ranking principal **não** está afetado pelos bugs. O que está errado são os [[Records]].
 
-Relacionado: [[Records]] · [[Duplas 2x2]] · [[Camada de Domínio]]
+Relacionado: [[Records]] · [[Duplas 2x2]] · [[Camada de Domínio]] · [[ADR-005 Ranking pelo limite inferior de Wilson]]

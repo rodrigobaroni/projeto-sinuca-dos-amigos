@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PlayerBall, RankBall } from "../components/balls.jsx";
 import { ViewHead } from "../components/layout.jsx";
-import { computeDoublesStats, computeStats, rankedByWilson } from "../domain/stats.js";
+import { computeDoublesStats, computeStats, rankedByWilson, splitRankingByMinimum } from "../domain/stats.js";
 import { createWinnerShareImage } from "../share/winnerShareImage.js";
 import { defaultGameDay, fmtPeriod, gameDayKey, gameDayRange, matchesInRange } from "../utils/date.js";
 import { matchMode, matchPlayerIds } from "../domain/match.js";
@@ -28,7 +28,10 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
   const periodDoublesRanked = useMemo(() => rankedByWilson(computeDoublesStats(players, periodDoubles)), [players, periodDoubles]);
   const periodDoublesLeader = periodDoublesRanked.find((team) => team.total > 0);
   const totalGames = individualFinished.length;
-  const totalPlayers = ranked.filter((stat) => stat.total > 0).length;
+  const rankingSplit = useMemo(() => splitRankingByMinimum(ranked, totalGames), [ranked, totalGames]);
+  const doublesGames = useMemo(() => finished.filter((match) => matchMode(match) === "2x2").length, [finished]);
+  const doublesSplit = useMemo(() => splitRankingByMinimum(doublesRanked, doublesGames), [doublesRanked, doublesGames]);
+  const totalPlayers = rankingSplit.classified.length;
   const availableDays = useMemo(() => {
     const days = {};
     finished.forEach((match) => {
@@ -93,7 +96,7 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
       </div>
       <p className="ranking-hint">
         {scope === "season"
-          ? "Ranking da temporada ordenado por vitórias (desempate por aproveitamento)."
+          ? `Ranking da temporada e o Geral ordenam pelo limite inferior de Wilson. Entra quem jogou pelo menos 5% das partidas do recorte, arredondado para cima (mínimo ${rankingSplit.minimum}).`
           : "Dia de Jogatina (12h–12h BRT): ordenado pelo limite inferior de Wilson — justo mesmo com poucas partidas."}
       </p>
       {showWelcome ? (
@@ -115,10 +118,18 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
           <section className="ranking-section full-span">
             <div className="section-head">
               <div><div className="eyebrow">placar de parcerias</div><h2>Ranking de duplas</h2></div>
-              <div className="general-kpis"><div><strong>{doublesRanked.reduce((sum, team) => sum + team.total, 0) / 2}</strong><span>jogos 2x2</span></div></div>
+              <div className="general-kpis"><div><strong>{doublesGames}</strong><span>jogos 2x2</span></div></div>
             </div>
-            <DoublesRankingList ranked={doublesRanked} playerById={playerById} openPlayer={openPlayer} />
+            <DoublesRankingList ranked={doublesSplit.classified} playerById={playerById} openPlayer={openPlayer} />
           </section>
+          {doublesSplit.pending.length > 0 && (
+            <section className="ranking-section full-span">
+              <div className="section-head">
+                <div><div className="eyebrow">ainda sem o mínimo</div><h2>Em classificação</h2></div>
+              </div>
+              <DoublesRankingList ranked={doublesSplit.pending} playerById={playerById} openPlayer={openPlayer} pending />
+            </section>
+          )}
         </div>
       ) : !ranked.length || !individualFinished.length ? (
         <div className="empty">Nenhuma partida ainda.<br />{isAdmin ? "Vá no Painel e registre o primeiro jogo." : "Peça pro admin lançar a primeira partida."}</div>
@@ -132,11 +143,22 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
               </div>
               <div className="general-kpis">
                 <div><strong>{totalGames}</strong><span>jogos</span></div>
-                <div><strong>{totalPlayers}</strong><span>jogadores</span></div>
+                <div><strong>{totalPlayers}</strong><span>classificados</span></div>
               </div>
             </div>
-            <RankingList ranked={ranked.filter((stat) => stat.total > 0)} openPlayer={openPlayer} featured />
+            <RankingList ranked={rankingSplit.classified} openPlayer={openPlayer} featured />
           </section>
+          {rankingSplit.pending.length > 0 && (
+            <section className="ranking-section full-span">
+              <div className="section-head">
+                <div>
+                  <div className="eyebrow">faltam partidas para o mínimo de {rankingSplit.minimum}</div>
+                  <h2>Em classificação</h2>
+                </div>
+              </div>
+              <RankingList ranked={rankingSplit.pending} openPlayer={openPlayer} featured pending />
+            </section>
+          )}
         </div>
       )}
     </>
@@ -229,13 +251,13 @@ function DoublesWinnerCard({ team, playerById, label }) {
   );
 }
 
-function DoublesRankingList({ ranked, playerById, openPlayer }) {
-  if (!ranked.length) return <div className="empty compact-empty">Nenhuma partida em dupla ainda.</div>;
+function DoublesRankingList({ ranked, playerById, openPlayer, pending = false }) {
+  if (!ranked.length) return <div className="empty compact-empty">{pending ? "Nenhuma dupla em classificação." : "Nenhuma dupla classificada ainda."}</div>;
   return (
     <div className="rank-list rank-list-featured">
       {ranked.map((team, index) => (
-        <div key={team.id} className={`rank-row rank-row-large ${index === 0 ? "top" : ""}`}>
-          <RankBall rank={index + 1} size={46} />
+        <div key={team.id} className={`rank-row rank-row-large ${!pending && index === 0 ? "top" : ""}`}>
+          {pending ? <span className="rank-pending-mark">—</span> : <RankBall rank={index + 1} size={46} />}
           <div className="rank-info">
             <div className="rank-name team-rank-name">
               {team.playerIds.map((id, i) => <span key={id}><button type="button" onClick={() => openPlayer(id)}>{playerById(id)?.name}</button>{i === 0 ? " + " : ""}</span>)}
@@ -245,7 +267,7 @@ function DoublesRankingList({ ranked, playerById, openPlayer }) {
                 <span><em>vitórias</em><strong>{team.wins}</strong></span>
                 <span className="loss"><em>derrotas</em><strong>{team.losses}</strong></span>
               </div>
-              <div className="rank-season-meta"><span>{team.total} jogos</span></div>
+              <div className="rank-season-meta"><span>{team.total} jogos</span>{pending ? <span>faltam {team.missing} partida{team.missing === 1 ? "" : "s"}</span> : null}</div>
             </div>
           </div>
           <div className="rank-wl"><div className="pct stat-num">{team.pct}%</div><div className="wl">aproveitamento</div></div>
@@ -273,15 +295,15 @@ function PeriodDoublesRankingList({ ranked, playerById, openPlayer }) {
   );
 }
 
-function RankingList({ ranked, openPlayer, featured = false, compact = false }) {
-  if (!ranked.length) return <div className="empty compact-empty">Sem ranking para esse recorte.</div>;
+function RankingList({ ranked, openPlayer, featured = false, compact = false, pending = false }) {
+  if (!ranked.length) return <div className="empty compact-empty">{pending ? "Ninguém em classificação." : "Ninguém classificado ainda."}</div>;
   return (
     <div className={`rank-list ${featured ? "rank-list-featured" : ""} ${compact ? "rank-list-compact" : ""}`}>
       {ranked.map((stat, index) => {
         const rank = index + 1;
         return (
-          <button key={stat.id} className={`rank-row ${rank === 1 ? "top" : ""} ${featured ? "rank-row-large" : ""}`} onClick={() => openPlayer(stat.id)}>
-            <RankBall rank={rank} size={featured ? 46 : 38} />
+          <button key={stat.id} className={`rank-row ${!pending && rank === 1 ? "top" : ""} ${featured ? "rank-row-large" : ""}`} onClick={() => openPlayer(stat.id)}>
+            {pending ? <span className="rank-pending-mark">—</span> : <RankBall rank={rank} size={featured ? 46 : 38} />}
             <div className="rank-info">
               <div className="rank-name">{stat.name}</div>
               {featured ? (
@@ -298,7 +320,7 @@ function RankingList({ ranked, openPlayer, featured = false, compact = false }) 
                   </div>
                   <div className="rank-season-meta">
                     <span>{stat.total} jogos</span>
-                    <span>melhor seq. {stat.bestStreak}</span>
+                    {pending ? <span>faltam {stat.missing} partida{stat.missing === 1 ? "" : "s"}</span> : <span>melhor seq. {stat.bestStreak}</span>}
                   </div>
                 </div>
               ) : (

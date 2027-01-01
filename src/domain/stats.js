@@ -133,8 +133,9 @@ export function wilsonLowerBound(wins, total, z = 1.96) {
   return (center - margin) / (1 + z2 / total);
 }
 
-// Ordenacao do ranking DO DIA (1x1 e 2x2). O ranking geral segue em
-// rankedFrom. O score e so criterio de ordem: nao entra nos objetos.
+// Ordenacao dos rankings 1x1 e 2x2: temporada, Geral e Dia de Jogatina.
+// rankedFrom fica para o record "mais vitorias". O score e so criterio de
+// ordem: nao entra nos objetos. Desempate: mais vitorias, menos derrotas, nome.
 export function rankedByWilson(stats) {
   return Object.values(stats)
     .map((stat) => ({ stat, score: wilsonLowerBound(stat.wins, stat.total) }))
@@ -143,6 +144,27 @@ export function rankedByWilson(stats) {
       || a.stat.losses - b.stat.losses
       || a.stat.name.localeCompare(b.stat.name))
     .map(({ stat }) => stat);
+}
+
+// Minimo para entrar no ranking da temporada e no Geral. O Dia de Jogatina
+// nao usa este corte. 5% fica numa constante so; o minimo acompanha o ano.
+export const RANKING_MIN_MATCH_RATIO = 0.05;
+
+export function rankingMinMatches(matchCount) {
+  const total = Number(matchCount) || 0;
+  return Math.max(1, Math.ceil(total * RANKING_MIN_MATCH_RATIO));
+}
+
+export function splitRankingByMinimum(ranked, matchCount) {
+  const minimum = rankingMinMatches(matchCount);
+  const played = (ranked || []).filter((row) => row.total > 0);
+  return {
+    minimum,
+    classified: played.filter((row) => row.total >= minimum),
+    pending: played
+      .filter((row) => row.total < minimum)
+      .map((row) => ({ ...row, missing: minimum - row.total })),
+  };
 }
 
 export function ballRunRecord(players, matches) {

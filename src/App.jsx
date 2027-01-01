@@ -4,7 +4,7 @@ import { ConfirmDialog, Sheet, Toast } from "./components/layout.jsx";
 import { PlayerPickerModal } from "./components/PlayerPickerModal.jsx";
 import { MatchSheet, PlayerSheet } from "./components/sheets.jsx";
 import { NAV } from "./constants.js";
-import { upsertMatch } from "./domain/match.js";
+import { matchMode, upsertMatch } from "./domain/match.js";
 import {
   ALL_SEASONS_SLUG,
   buildSeasons,
@@ -17,7 +17,7 @@ import {
   seasonSelectOptions,
   seasonStatus,
 } from "./domain/season.js";
-import { computeDoublesStats, computeStats, rankedFrom } from "./domain/stats.js";
+import { computeDoublesStats, computeStats, rankedByWilson, splitRankingByMinimum } from "./domain/stats.js";
 import { useQueue } from "./hooks/useQueue.js";
 import { createRepository } from "./services/supabaseRepository.js";
 import { AdminView } from "./views/AdminView.jsx";
@@ -64,11 +64,16 @@ export function App({ supabaseClient }) {
   const seasonFinished = useMemo(() => filterMatchesBySeason(finished, selectedSeason), [finished, selectedSeason]);
   const seasonLiveMatches = useMemo(() => filterMatchesBySeason(liveMatches, selectedSeason), [liveMatches, selectedSeason]);
   const stats = useMemo(() => computeStats(players, seasonFinished), [players, seasonFinished]);
-  const ranked = useMemo(() => rankedFrom(stats), [stats]);
-  const doublesRanked = useMemo(() => rankedFrom(computeDoublesStats(players, seasonFinished)), [players, seasonFinished]);
+  const ranked = useMemo(() => rankedByWilson(stats), [stats]);
+  const doublesRanked = useMemo(() => rankedByWilson(computeDoublesStats(players, seasonFinished)), [players, seasonFinished]);
   const closedSeasonChampions = useMemo(() => seasons
     .filter((season) => !season.is_current)
-    .map((season) => ({ season, champion: seasonChampion(players, finished, season), ranked: rankedFrom(computeStats(players, filterMatchesBySeason(finished, season))) })), [seasons, players, finished]);
+    .map((season) => {
+      const seasonMatches = filterMatchesBySeason(finished, season);
+      const ranking = rankedByWilson(computeStats(players, seasonMatches));
+      const singles = seasonMatches.filter((match) => matchMode(match) === "1x1");
+      return { season, champion: seasonChampion(players, finished, season), ranked: splitRankingByMinimum(ranking, singles.length).classified };
+    }), [seasons, players, finished]);
   const queue = useQueue({ repo, matches, enabled: isAdmin });
 
   const playerById = (id) => players.find((player) => player.id === id);
@@ -328,8 +333,13 @@ export function App({ supabaseClient }) {
   let content;
   if (loading) content = <div className="loading">engizAndo o taco...</div>;
   else if (error) content = <div className="empty">Nao consegui conectar no banco.<br /><small style={{ color: "var(--clay)" }}>{error}</small></div>;
-  else if (current === "ranking") content = <RankingView players={players} finished={seasonFinished} stats={stats} ranked={ranked} doublesRanked={doublesRanked} isAdmin={isAdmin} showToast={showToast} playerById={playerById} season={selectedSeason} seasonStatus={selectedStatus} previousSeason={seasons.find((season) => !season.is_current) || null} previousMatchCount={filterMatchesBySeason(finished, seasons.find((season) => !season.is_current)).length} onOpenSeason={chooseSeason} onGoAdmin={() => go("admin")} openPlayer={(id) => setSheet(<PlayerSheet stat={stats[id]} rank={ranked.findIndex((item) => item.id === id) + 1} playerById={playerById} />)} />;
-  else if (current === "jogador") content = <PlayerView players={players} finished={seasonFinished} stats={stats} clips={clips} selectedPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} season={selectedSeason} compareStats={computeStats(players, finished)} rankedAll={rankedFrom(computeStats(players, finished))} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} />;
+  else if (current === "ranking") content = <RankingView players={players} finished={seasonFinished} stats={stats} ranked={ranked} doublesRanked={doublesRanked} isAdmin={isAdmin} showToast={showToast} playerById={playerById} season={selectedSeason} seasonStatus={selectedStatus} previousSeason={seasons.find((season) => !season.is_current) || null} previousMatchCount={filterMatchesBySeason(finished, seasons.find((season) => !season.is_current)).length} onOpenSeason={chooseSeason} onGoAdmin={() => go("admin")} openPlayer={(id) => {
+      const singles = seasonFinished.filter((match) => matchMode(match) === "1x1");
+      const classified = splitRankingByMinimum(ranked, singles.length).classified;
+      const index = classified.findIndex((item) => item.id === id);
+      setSheet(<PlayerSheet stat={stats[id]} rank={index >= 0 ? index + 1 : null} playerById={playerById} />);
+    }} />;
+  else if (current === "jogador") content = <PlayerView players={players} finished={seasonFinished} stats={stats} clips={clips} selectedPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} season={selectedSeason} compareStats={computeStats(players, finished)} rankedAll={splitRankingByMinimum(rankedByWilson(computeStats(players, finished)), finished.filter((match) => matchMode(match) === "1x1").length).classified} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} />;
   else if (current === "partidas") content = <MatchesView finished={seasonFinished} liveMatches={seasonLiveMatches} clips={clips} isAdmin={isAdmin} playerById={playerById} season={selectedSeason} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} go={go} />;
   else if (current === "records") content = <RecordsView players={players} finished={seasonFinished} stats={stats} champions={closedSeasonChampions} onOpenSeason={(slug) => { chooseSeason(slug); go("ranking"); }} />;
   else content = <AdminView repo={repo} isAdmin={isAdmin} setIsAdmin={setIsAdmin} adminUser={adminUser} auditLogs={auditLogs} auditLog={auditLog} refreshAuditLogs={refreshAuditLogs} players={players} addPlayer={addPlayer} updatePlayer={updatePlayer} liveMatches={liveMatches} finished={finished} currentPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} playerName={playerName} persistMatch={persistMatch} setMatches={setMatches} load={load} showToast={showToast} requestConfirm={requestConfirm} queue={queue} recordingSeason={activeSeason} />;
@@ -404,7 +414,7 @@ export function App({ supabaseClient }) {
             <p className="rules-lead">
               <strong>Temporadas:</strong> cada ano civil começa zerado à meia-noite de 01/01 no horário de Brasília. O histórico de anos anteriores fica sempre acessível no seletor do topo.<br /><br />
               <strong>Dia de Jogatina:</strong> conta das 12h00 do dia escolhido até 12h00 do dia seguinte. O ranking do dia ordena pelo limite inferior de Wilson para ser justo mesmo com poucos jogos.<br /><br />
-              <strong>Ranking da Temporada:</strong> ordena por total de vitórias em partidas 1x1 (desempate por aproveitamento).
+              <strong>Ranking da Temporada e Geral:</strong> usam o mesmo limite inferior de Wilson do Dia de Jogatina, em partidas 1x1. Entra no ranking quem jogou pelo menos 5% das partidas do recorte, arredondado para cima, com piso de 1. Quem ainda não chegou lá aparece em Em classificação, com quantas partidas faltam. Campeão e Hall só consideram classificados. O Dia de Jogatina não usa esse mínimo. Empate no score desempata por mais vitórias, menos derrotas e nome.
             </p>
             <RulesView embedded />
             <button className="btn" type="button" onClick={() => setRulesOpen(false)}>Entendi</button>
