@@ -116,3 +116,18 @@ linhas.
 Daqui pra frente, teste sempre com `npm run dev:hml` / `npm run build:hml`.
 Reserve `npm run dev` / `npm run build` (que usam `.env.local`) só para
 publicar de verdade em produção.
+
+## Parte 5 — Migration de temporadas (2027)
+
+A tabela `public.seasons` é aditiva e **não altera** `matches`. Aplique
+primeiro em HML, nunca em produção sem o procedimento de
+[`docs/migrations/PRODUCAO-20270101-seasons.md`](migrations/PRODUCAO-20270101-seasons.md).
+
+Com a URI direta de **homologação**:
+
+```bash
+export HML_DB="postgresql://postgres:SENHA_HML@HOST_HML.supabase.co:5432/postgres"
+psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_add_seasons.sql
+```
+
+Rollback em HML: `docs/migrations/20270101_drop_seasons_rollback.sql`.

@@ -17,6 +17,8 @@ Documentação viva do projeto **Sinuca dos Amigos**. Abra esta pasta (`vault/`)
 | Entender como o código está organizado | [[Mapa do Código]] |
 | Entender as contas (ranking, streak, records) | [[Estatísticas e Ranking]] |
 | Entender por que o "dia" começa ao meio-dia | [[Dia de Jogatina]] |
+| Entender as temporadas 2026/2027 | [[Temporadas]] |
+| Ver o layout aprovado de 2027 | [[Layout 2027]] |
 | Subir o app na sua máquina | [[Rodando Localmente]] |
 | Ver o que está quebrado hoje | [[Auditoria 2026-08-20]] ⚠️ |
 | Ver o histórico de sessões de trabalho | [[Diario de Trabalho]] |
@@ -43,6 +45,19 @@ Documentação viva do projeto **Sinuca dos Amigos**. Abra esta pasta (`vault/`)
 - [[Partida ao Vivo]]
 - [[Duplas 2x2]]
 - [[Records]]
+- [[Temporadas]] — ranking zerado por ano, histórico preservado
+
+### Produto (layout)
+- [[Layout 2027]] — 5 abas, seletor de temporada, Hall da Fama
+
+### Decisões
+- [[ADR-001 Modelo de Temporadas 2027]]
+- [[ADR-002 Arquitetura de Layout e Navegação]]
+- [[ADR-003 Estrutura de Agentes com Superpowers]]
+- [[ADR-004 Política de Backup e Produção]]
+
+### Agentes
+- [[Time de Agentes]] — 6 papéis (Orquestrador, Produto & UX, Arquiteto & Dados, Engenharia, Revisor & QA, Documentador)
 
 ### Código
 - [[Mapa do Código]]

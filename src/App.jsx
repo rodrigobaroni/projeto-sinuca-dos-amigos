@@ -5,6 +5,17 @@ import { PlayerPickerModal } from "./components/PlayerPickerModal.jsx";
 import { MatchSheet, PlayerSheet } from "./components/sheets.jsx";
 import { NAV } from "./constants.js";
 import { upsertMatch } from "./domain/match.js";
+import {
+  ALL_SEASONS_SLUG,
+  currentSeason,
+  filterMatchesBySeason,
+  resolveSeasons,
+  seasonBadgeLabel,
+  seasonBySlug,
+  seasonChampion,
+  seasonSelectOptions,
+  seasonStatus,
+} from "./domain/season.js";
 import { computeDoublesStats, computeStats, rankedFrom } from "./domain/stats.js";
 import { useQueue } from "./hooks/useQueue.js";
 import { createRepository } from "./services/supabaseRepository.js";
@@ -16,6 +27,7 @@ import { RecordsView } from "./views/RecordsView.jsx";
 import { RulesView } from "./views/RulesView.jsx";
 
 const CURRENT_PLAYER_KEY = "sinuca-current-player";
+const SELECTED_SEASON_KEY = "sinuca-selected-season";
 
 export function App({ supabaseClient }) {
   const query = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -25,6 +37,9 @@ export function App({ supabaseClient }) {
   const [players, setPlayers] = useState([]);
   const [matches, setMatches] = useState([]);
   const [clips, setClips] = useState([]);
+  const [seasons, setSeasons] = useState(() => resolveSeasons([]));
+  const [selectedSeasonSlug, setSelectedSeasonSlug] = useState(() => window.localStorage.getItem(SELECTED_SEASON_KEY) || "");
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [currentPlayerId, setCurrentPlayerId] = useState(() => queryPlayerId || window.localStorage.getItem(CURRENT_PLAYER_KEY) || "");
   const [current, setCurrent] = useState(() => (queryPlayerId || window.localStorage.getItem(CURRENT_PLAYER_KEY)) ? "jogador" : "ranking");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -40,9 +55,19 @@ export function App({ supabaseClient }) {
 
   const finished = useMemo(() => matches.filter((match) => match.status !== "live" && (match.winner_id || match.winner_side)), [matches]);
   const liveMatches = useMemo(() => matches.filter((match) => match.status === "live"), [matches]);
-  const stats = useMemo(() => computeStats(players, finished), [players, finished]);
+  const activeSeason = currentSeason(seasons);
+  const selectedSeason = selectedSeasonSlug === ALL_SEASONS_SLUG
+    ? { slug: ALL_SEASONS_SLUG, label: "Geral" }
+    : (seasonBySlug(seasons, selectedSeasonSlug) || activeSeason);
+  const selectedStatus = seasonStatus(selectedSeason);
+  const seasonFinished = useMemo(() => filterMatchesBySeason(finished, selectedSeason), [finished, selectedSeason]);
+  const seasonLiveMatches = useMemo(() => filterMatchesBySeason(liveMatches, selectedSeason), [liveMatches, selectedSeason]);
+  const stats = useMemo(() => computeStats(players, seasonFinished), [players, seasonFinished]);
   const ranked = useMemo(() => rankedFrom(stats), [stats]);
-  const doublesRanked = useMemo(() => rankedFrom(computeDoublesStats(players, finished)), [players, finished]);
+  const doublesRanked = useMemo(() => rankedFrom(computeDoublesStats(players, seasonFinished)), [players, seasonFinished]);
+  const closedSeasonChampions = useMemo(() => seasons
+    .filter((season) => !season.is_current)
+    .map((season) => ({ season, champion: seasonChampion(players, finished, season), ranked: rankedFrom(computeStats(players, filterMatchesBySeason(finished, season))) })), [seasons, players, finished]);
   const queue = useQueue({ repo, matches, enabled: isAdmin });
 
   const playerById = (id) => players.find((player) => player.id === id);
@@ -83,6 +108,7 @@ export function App({ supabaseClient }) {
       setPlayers(data.players);
       setMatches(data.matches);
       setClips(data.clips || []);
+      setSeasons(resolveSeasons(data.seasons));
       try {
         setAuditLogs(await repo.listAuditLogs());
       } catch {
@@ -272,6 +298,15 @@ export function App({ supabaseClient }) {
     setCurrent(key);
     window.scrollTo({ top: 0 });
   };
+  const chooseSeason = (slug) => {
+    setSelectedSeasonSlug(slug);
+    window.localStorage.setItem(SELECTED_SEASON_KEY, slug);
+  };
+  useEffect(() => {
+    if (!seasons.length) return;
+    const valid = selectedSeasonSlug === ALL_SEASONS_SLUG || seasons.some((season) => season.slug === selectedSeasonSlug);
+    if (!valid) chooseSeason(currentSeason(seasons).slug);
+  }, [seasons, selectedSeasonSlug]);
   const chooseCurrentPlayer = (id, options = {}) => {
     const { navigate = true } = options;
     setCurrentPlayerId(id);
@@ -293,12 +328,11 @@ export function App({ supabaseClient }) {
   let content;
   if (loading) content = <div className="loading">engizAndo o taco...</div>;
   else if (error) content = <div className="empty">Nao consegui conectar no banco.<br /><small style={{ color: "var(--clay)" }}>{error}</small></div>;
-  else if (current === "ranking") content = <RankingView players={players} finished={finished} stats={stats} ranked={ranked} doublesRanked={doublesRanked} isAdmin={isAdmin} showToast={showToast} playerById={playerById} openPlayer={(id) => setSheet(<PlayerSheet stat={stats[id]} rank={ranked.findIndex((item) => item.id === id) + 1} playerById={playerById} />)} />;
-  else if (current === "jogador") content = <PlayerView players={players} finished={finished} stats={stats} clips={clips} selectedPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} />;
-  else if (current === "partidas") content = <MatchesView finished={finished} liveMatches={liveMatches} clips={clips} isAdmin={isAdmin} playerById={playerById} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} go={go} />;
-  else if (current === "records") content = <RecordsView players={players} finished={finished} stats={stats} />;
-  else if (current === "regras") content = <RulesView />;
-  else content = <AdminView repo={repo} isAdmin={isAdmin} setIsAdmin={setIsAdmin} adminUser={adminUser} auditLogs={auditLogs} auditLog={auditLog} refreshAuditLogs={refreshAuditLogs} players={players} addPlayer={addPlayer} updatePlayer={updatePlayer} liveMatches={liveMatches} finished={finished} currentPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} playerName={playerName} persistMatch={persistMatch} setMatches={setMatches} load={load} showToast={showToast} requestConfirm={requestConfirm} queue={queue} />;
+  else if (current === "ranking") content = <RankingView players={players} finished={seasonFinished} stats={stats} ranked={ranked} doublesRanked={doublesRanked} isAdmin={isAdmin} showToast={showToast} playerById={playerById} season={selectedSeason} seasonStatus={selectedStatus} previousSeason={seasons.find((season) => !season.is_current) || null} previousMatchCount={filterMatchesBySeason(finished, seasons.find((season) => !season.is_current)).length} onOpenSeason={chooseSeason} onGoAdmin={() => go("admin")} openPlayer={(id) => setSheet(<PlayerSheet stat={stats[id]} rank={ranked.findIndex((item) => item.id === id) + 1} playerById={playerById} />)} />;
+  else if (current === "jogador") content = <PlayerView players={players} finished={seasonFinished} stats={stats} clips={clips} selectedPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} season={selectedSeason} compareStats={computeStats(players, finished)} rankedAll={rankedFrom(computeStats(players, finished))} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} />;
+  else if (current === "partidas") content = <MatchesView finished={seasonFinished} liveMatches={seasonLiveMatches} clips={clips} isAdmin={isAdmin} playerById={playerById} season={selectedSeason} openMatch={(id) => setSheet(<MatchSheet match={matches.find((item) => item.id === id)} clips={clips.filter((clip) => clip.match_id === id)} playerById={playerById} playerName={playerName} isAdmin={isAdmin} onDelete={deleteMatch} />)} go={go} />;
+  else if (current === "records") content = <RecordsView players={players} finished={seasonFinished} stats={stats} champions={closedSeasonChampions} onOpenSeason={(slug) => { chooseSeason(slug); go("ranking"); }} />;
+  else content = <AdminView repo={repo} isAdmin={isAdmin} setIsAdmin={setIsAdmin} adminUser={adminUser} auditLogs={auditLogs} auditLog={auditLog} refreshAuditLogs={refreshAuditLogs} players={players} addPlayer={addPlayer} updatePlayer={updatePlayer} liveMatches={liveMatches} finished={finished} currentPlayerId={currentPlayerId} onCurrentPlayerChange={(id) => chooseCurrentPlayer(id, { navigate: false })} playerById={playerById} playerName={playerName} persistMatch={persistMatch} setMatches={setMatches} load={load} showToast={showToast} requestConfirm={requestConfirm} queue={queue} recordingSeason={activeSeason} />;
 
   return (
     <>
@@ -306,10 +340,34 @@ export function App({ supabaseClient }) {
         <header>
           <div className="brand">
             <span className="ball8"><Ball size={30} color="#1c1c1c" num={8} /></span>
-            <h1>Placar da Sinuca<small>RESENHA OFICIAL</small></h1>
+            <h1>Sinuca dos Amigos<small>Placar, ranking & temporadas</small></h1>
+          </div>
+          <div className="header-controls">
+            <label className="season-select">
+              <span>Temporada:</span>
+              <select value={selectedSeason.slug} onChange={(event) => chooseSeason(event.target.value)} aria-label="Temporada">
+                {seasonSelectOptions(seasons).map((option) => (
+                  <option key={option.slug} value={option.slug}>{option.label}</option>
+                ))}
+              </select>
+              <span className={`season-badge season-badge-${selectedStatus}`}>{seasonBadgeLabel(selectedStatus)}</span>
+            </label>
+            <button className="help-btn" type="button" title="Regras & Como funciona" onClick={() => setRulesOpen(true)}>?</button>
           </div>
           <div className="who">{isAdmin ? <><b>admin</b><br />painel</> : currentPlayer ? <><b>{currentPlayer.name}</b><br />meu perfil</> : "modo leitura"}</div>
         </header>
+        {selectedStatus !== "ativa" && (
+          <div className="season-ribbon">
+            <div className="ribbon-box">
+              <span>
+                {selectedStatus === "encerrada"
+                  ? <>Você está consultando a <strong>{selectedSeason.label} (Encerrada)</strong>{closedSeasonChampions.find((item) => item.season.slug === selectedSeason.slug)?.champion ? <> · Campeão: <strong>{closedSeasonChampions.find((item) => item.season.slug === selectedSeason.slug).champion.name}</strong> ({closedSeasonChampions.find((item) => item.season.slug === selectedSeason.slug).champion.wins}V).</> : "."}</>
+                  : <>Visualizando <strong>Histórico Geral (Todas as temporadas)</strong> · {finished.length} partida{finished.length !== 1 ? "s" : ""} acumulada{finished.length !== 1 ? "s" : ""}.</>}
+              </span>
+              <button type="button" onClick={() => chooseSeason(activeSeason.slug)}>Voltar para Temporada {activeSeason.slug}</button>
+            </div>
+          </div>
+        )}
         <main id="view">
           {content}
         </main>
@@ -337,7 +395,22 @@ export function App({ supabaseClient }) {
       </nav>
       <Sheet onClose={() => setSheet(null)}>{sheet}</Sheet>
       <ConfirmDialog request={confirmRequest} onCancel={() => closeConfirm(false)} onConfirm={() => closeConfirm(true)} />
-      {showIdentityPicker && <PlayerIdentityPicker players={players} stats={stats} onChoose={chooseCurrentPlayer} />}
+      {showIdentityPicker && <PlayerIdentityPicker players={players} stats={computeStats(players, finished)} onChoose={chooseCurrentPlayer} />}
+      {rulesOpen && (
+        <div className="rules-modal-bg" onClick={(event) => event.target.classList.contains("rules-modal-bg") && setRulesOpen(false)}>
+          <div className="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+            <div className="eyebrow">como funciona</div>
+            <h3 id="rules-modal-title" className="display-title">Regras & Critérios</h3>
+            <p className="rules-lead">
+              <strong>Temporadas:</strong> cada ano começa zerado em 01/01 às 12h00 BRT (respeitando a virada da madrugada). O histórico de anos anteriores fica sempre acessível no seletor do topo.<br /><br />
+              <strong>Dia de Jogatina:</strong> conta das 12h00 do dia escolhido até 12h00 do dia seguinte. O ranking do dia ordena pelo limite inferior de Wilson para ser justo mesmo com poucos jogos.<br /><br />
+              <strong>Ranking da Temporada:</strong> ordena por total de vitórias em partidas 1x1 (desempate por aproveitamento).
+            </p>
+            <RulesView embedded />
+            <button className="btn" type="button" onClick={() => setRulesOpen(false)}>Entendi</button>
+          </div>
+        </div>
+      )}
       <Toast message={toast} />
     </>
   );

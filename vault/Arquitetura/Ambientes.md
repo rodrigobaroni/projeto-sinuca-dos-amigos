@@ -23,6 +23,13 @@ VITE_SUPABASE_ANON="<chave anon public>"
 ## Deploy
 `netlify.toml` na raiz. O build gera `dist/`.
 
+URLs públicas de produção e de HML **não estão hardcoded** no repositório. O que existe:
+- `docs/HOMOLOGACAO.md` cita `sinuca-hml.netlify.app` como **exemplo** de site de homologação, não como URL confirmada.
+- `PASSO-A-PASSO.md` cita `sinuca-da-galera.netlify.app` como exemplo de nome.
+- `DocAPI/README.md` cita `https://sinucadosparceiros.netlify.app/encacapei-mockup.html` (mockup Encaçapei, outro produto).
+
+A migration de temporadas de produção está pendente: [[ADR-004 Política de Backup e Produção]].
+
 Verificado: `dist/` existe no disco mas **não está versionado** (0 arquivos rastreados pelo git), e `.env.local` / `.env.hml.local` também estão fora do versionamento. O único `.env*` commitado é o `.env.example`, que só tem placeholders. Nada de segredo no repositório.
 
 ## Homologação tem dados de verdade

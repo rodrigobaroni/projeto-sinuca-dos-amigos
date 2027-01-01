@@ -80,4 +80,7 @@ Array JSON ordenado. Cada entrada:
 - `audit_logs_created_at_idx`, `match_clips_match_id_idx`.
 - `matches_single_live_idx` foi **removido** de propósito: hoje há mais de uma mesa e várias partidas ao vivo simultâneas são esperadas. Ver [[Partida ao Vivo]].
 
-Relacionado: [[Segurança e RLS]] · [[Estatísticas e Ranking]] · [[Banco de Homologação]]
+## `seasons`
+Tabela aditiva (migration `docs/migrations/20270101_add_seasons.sql`). Não há FK em `matches`. Leitura pública, escrita autenticada, `GRANT` explícito para a Data API. Seed: 2026 encerrada e 2027 atual, virada às 15:00Z. Ver [[Temporadas]].
+
+Relacionado: [[Segurança e RLS]] · [[Estatísticas e Ranking]] · [[Banco de Homologação]] · [[Temporadas]]

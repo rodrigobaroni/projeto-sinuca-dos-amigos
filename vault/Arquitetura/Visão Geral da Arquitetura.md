@@ -30,7 +30,7 @@ flowchart TD
 | Camada | Onde | Responsabilidade |
 | --- | --- | --- |
 | Entrada | `index.html` → `src/main.jsx` | Cria o cliente Supabase a partir das env vars e monta o React |
-| Estado | `src/App.jsx` | **Único dono do estado**: players, matches, clips, sessão, auditoria |
+| Estado | `src/App.jsx` | **Único dono do estado**: players, matches, clips, seasons, sessão, auditoria |
 | Domínio | `src/domain/` | Funções puras. Sem React, sem rede. Ver [[Camada de Domínio]] |
 | Views | `src/views/` | Telas. Recebem tudo por prop, não buscam dados |
 | Serviço | `src/services/supabaseRepository.js` | **Única** superfície de acesso ao Supabase. Ver [[Serviços e Supabase]] |

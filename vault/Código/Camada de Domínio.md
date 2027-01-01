@@ -32,6 +32,9 @@ Classe `GameRules` construída a partir de um objeto de configuração normaliza
 
 Ver [[Modos de Jogo]].
 
+## `season.js` — recorte por temporada
+`DEFAULT_SEASONS`, `filterMatchesBySeason`, `rankingForSeason`, `seasonChampion`. Fim exclusivo na virada das 12h BRT. Ver [[Temporadas]].
+
 ## `utils/date.js`
 Ver [[Dia de Jogatina]] — a lógica de recorte 12h–12h vive aqui.
 

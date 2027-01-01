@@ -16,18 +16,17 @@ Também gera a imagem de compartilhamento (`shareSummary`), com fallback para do
 A view mais densa: perfil, evolução ao longo do tempo, confrontos, parceiros de dupla, filtros por mês e por dia.
 Ordena explicitamente por data (`sort((a,b) => new Date(b.played_at) - new Date(a.played_at))`, linhas 53 e 321). Desde 2026-08-20 o array de partidas já chega ordenado por `sortByPlayedAt()` a partir do `App.jsx`, então essa ordenação local é redundante, mas inofensiva.
 
-## `MatchesView.jsx` (48)
-Histórico com filtro por nome. Usa `finished.slice().reverse()` — assume ordem crescente. Desde 2026-08-20 essa suposição é garantida: o array chega ordenado por `sortByPlayedAt()` (ver [[AUD-05 Realtime quebra a ordem cronológica]]), inclusive quando o realtime insere uma partida retroativa.
-Detalhe de navegação: está marcada como `hidden: true` em `constants.js:4`, então não aparece na barra inferior; só se chega nela por link interno.
+## `MatchesView.jsx`
+Histórico com filtro por nome, agora visível na barra inferior e agrupado por [[Dia de Jogatina]]. Recorte pela temporada selecionada.
 
-## `RecordsView.jsx` (52)
-Ver [[Records]] — dois dos recordes exibidos estão errados.
+## `RecordsView.jsx`
+Hall da Fama das temporadas encerradas + records da temporada selecionada. Ver [[Records]] e [[Temporadas]].
 
 ## `AdminView.jsx` (988)
-Login, abas (Partida / Jogadores / Configurações / Logs) e todo o fluxo de [[Partida ao Vivo]]. 12 componentes internos num arquivo só.
+Login, abas (Partida / Jogadores / Configurações / Logs) e todo o fluxo de [[Partida ao Vivo]]. 12 componentes internos num arquivo só. Badge "Gravando em" aponta a temporada atual (`played_at` decide o recorte).
 
-## `RulesView.jsx` (25)
-Texto estático das regras da casa.
+## `RulesView.jsx`
+Texto estático das regras da casa. Desde o [[Layout 2027]] abre pelo botão `?` do header, não pela barra inferior.
 
 ## Padrões observados
 

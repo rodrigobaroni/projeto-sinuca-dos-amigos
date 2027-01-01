@@ -51,6 +51,20 @@ export function createRepository(sb) {
         .order("id", { ascending: true })
         .range(from, to));
       const safeClips = clipsError ? [] : clips || [];
+      // seasons e acessorio ate a migration ir para o ar: tabela ausente,
+      // grant faltando ou lista vazia nao podem derrubar o placar. O App
+      // cai no seed local (DEFAULT_SEASONS) quando isto volta [].
+      let seasons = [];
+      try {
+        const { data, error } = await sb
+          .from("seasons")
+          .select("*")
+          .order("starts_at", { ascending: true })
+          .order("slug", { ascending: true });
+        if (!error) seasons = data || [];
+      } catch {
+        seasons = [];
+      }
       return {
         players: players || [],
         matches: matches || [],
@@ -58,6 +72,7 @@ export function createRepository(sb) {
           ...clip,
           public_url: this.getClipPublicUrl(clip.storage_path),
         })),
+        seasons,
       };
     },
 

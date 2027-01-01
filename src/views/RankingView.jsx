@@ -6,8 +6,9 @@ import { createWinnerShareImage } from "../share/winnerShareImage.js";
 import { defaultGameDay, fmtPeriod, gameDayKey, gameDayRange, matchesInRange } from "../utils/date.js";
 import { matchMode, matchPlayerIds } from "../domain/match.js";
 
-export function RankingView({ players, finished, ranked, doublesRanked = [], isAdmin, showToast, playerById, openPlayer }) {
+export function RankingView({ players, finished, ranked, doublesRanked = [], isAdmin, showToast, playerById, openPlayer, season, seasonStatus = "ativa", previousSeason = null, previousMatchCount = 0, onOpenSeason, onGoAdmin }) {
   const [mode, setMode] = useState("1x1");
+  const [scope, setScope] = useState("season");
   const individualFinished = useMemo(() => finished.filter((match) => matchMode(match) === "1x1"), [finished]);
   const initialDay = useMemo(() => defaultGameDay(finished), [finished]);
   const [selectedDay, setSelectedDay] = useState(initialDay);
@@ -74,14 +75,42 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
     }
   };
 
+  const seasonEmpty = !finished.length;
+  const showWelcome = seasonEmpty && seasonStatus === "ativa";
+
   return (
     <>
       <ViewHead eyebrow="placar da galera" title="Ranking" />
-      <div className="mode-switch" role="group" aria-label="Modalidade do ranking">
-        <button className={mode === "1x1" ? "active" : ""} onClick={() => setMode("1x1")}>Individual 1x1</button>
-        <button className={mode === "2x2" ? "active" : ""} onClick={() => setMode("2x2")}>Duplas 2x2</button>
+      <div className="ranking-controls">
+        <div className="mode-switch" role="group" aria-label="Recorte do ranking">
+          <button className={scope === "season" ? "active" : ""} onClick={() => setScope("season")}>Temporada</button>
+          <button className={scope === "day" ? "active" : ""} onClick={() => setScope("day")}>Dia de Jogatina</button>
+        </div>
+        <div className="mode-switch" role="group" aria-label="Modalidade do ranking">
+          <button className={mode === "1x1" ? "active" : ""} onClick={() => setMode("1x1")}>1x1</button>
+          <button className={mode === "2x2" ? "active" : ""} onClick={() => setMode("2x2")}>2x2</button>
+        </div>
       </div>
-      {mode === "2x2" ? (
+      <p className="ranking-hint">
+        {scope === "season"
+          ? "Ranking da temporada ordenado por vitórias (desempate por aproveitamento)."
+          : "Dia de Jogatina (12h–12h BRT): ordenado pelo limite inferior de Wilson — justo mesmo com poucas partidas."}
+      </p>
+      {showWelcome ? (
+        <div className="empty-hero">
+          <div className="eyebrow">Nova Temporada Aberta</div>
+          <h2>Temporada {season?.slug || ""} Começou Zerada!</h2>
+          <p>Ainda não há partidas registradas em {season?.slug || "nesta temporada"}. Todo o histórico{previousSeason ? ` de ${previousSeason.slug}` : ""}{previousMatchCount ? ` (${previousMatchCount.toLocaleString("pt-BR")} partidas)` : ""} está preservado e a um toque de distância.</p>
+          <div className="btn-row">
+            {previousSeason && (
+              <button className="btn" type="button" onClick={() => onOpenSeason?.(previousSeason.slug)}>Ver Temporada {previousSeason.slug} (Hall da Fama)</button>
+            )}
+            <button className="btn chalk" type="button" onClick={() => onGoAdmin?.()}>{isAdmin ? `Registrar 1ª Partida de ${season?.slug || ""}` : "Abrir o Painel"}</button>
+          </div>
+        </div>
+      ) : scope === "day" ? (
+        <PeriodPanel {...{ selectedDay, setSelectedDay, availableDays, fmtDayChip, rangeStart, rangeEnd, periodMatches, periodSingles, periodDoubles, periodLeader, periodDoublesLeader, periodRanked, periodDoublesRanked, playerById, openPlayer, shareSummary, isSharing, finished }} />
+      ) : mode === "2x2" ? (
         <div className="ranking-dashboard">
           <section className="ranking-section full-span">
             <div className="section-head">
@@ -90,7 +119,6 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
             </div>
             <DoublesRankingList ranked={doublesRanked} playerById={playerById} openPlayer={openPlayer} />
           </section>
-          <PeriodPanel {...{ selectedDay, setSelectedDay, availableDays, fmtDayChip, rangeStart, rangeEnd, periodMatches, periodSingles, periodDoubles, periodLeader, periodDoublesLeader, periodRanked, periodDoublesRanked, playerById, openPlayer, shareSummary, isSharing, finished }} />
         </div>
       ) : !ranked.length || !individualFinished.length ? (
         <div className="empty">Nenhuma partida ainda.<br />{isAdmin ? "Vá no Painel e registre o primeiro jogo." : "Peça pro admin lançar a primeira partida."}</div>
@@ -99,8 +127,8 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
           <section className="ranking-section full-span">
             <div className="section-head">
               <div>
-                <div className="eyebrow">placar geral</div>
-                <h2>Temporada inteira</h2>
+                <div className="eyebrow">placar da temporada</div>
+                <h2>{season?.label || "Temporada"}</h2>
               </div>
               <div className="general-kpis">
                 <div><strong>{totalGames}</strong><span>jogos</span></div>
@@ -109,8 +137,6 @@ export function RankingView({ players, finished, ranked, doublesRanked = [], isA
             </div>
             <RankingList ranked={ranked.filter((stat) => stat.total > 0)} openPlayer={openPlayer} featured />
           </section>
-
-          <PeriodPanel {...{ selectedDay, setSelectedDay, availableDays, fmtDayChip, rangeStart, rangeEnd, periodMatches, periodSingles, periodDoubles, periodLeader, periodDoublesLeader, periodRanked, periodDoublesRanked, playerById, openPlayer, shareSummary, isSharing, finished }} />
         </div>
       )}
     </>

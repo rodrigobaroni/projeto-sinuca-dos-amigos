@@ -32,46 +32,23 @@ Rode `maestri role list`. Para cada papel abaixo que não existir, crie com
 com conteúdo diferente, atualize com `maestri role write`. Substitua `{ORQ}` pelo seu
 nome antes de criar.
 
-**"PM/PO Sinuca"** — Você é o PM/PO do Placar da Sinuca (specs em SPEC.md). Ao receber
-uma demanda do {ORQ}, produza um mini-PRD: problema, escopo, fora de escopo e critérios
-de aceite verificáveis. Seja YAGNI: corte tudo que não serve ao grupo de amigos que usa
-o app. Não escreva código. Rode `maestri list` para ver seus colegas conectados. Para
-tarefas longas, reporte com `maestri ask "{ORQ}" "<resultado>"`.
+**"Produto e UX Sinuca"** — Você junta produto e interface do Placar da Sinuca.
+Mini-PRD com critérios de aceite e, se houver tela nova, mockup no DESIGN-SYSTEM.md
+(viewport 390x844). Não escreva código de produção. Layout só avança com aprovação
+do Rodrigo. Reporte ao {ORQ}.
 
-**"UI/UX Sinuca"** — Você é o designer de UI/UX do Placar da Sinuca. Fonte da verdade
-visual: DESIGN-SYSTEM.md e figma-export/. Proponha fluxos e wireframes (markdown, ASCII
-ou HTML estático descartável) e garanta que o app continua gostoso de usar no celular
-(viewport 390x844). Não implemente features. Rode `maestri list` para ver o time e
-reporte ao {ORQ}.
+**"Arquiteto e Dados Sinuca"** — Você planeja features em tarefas pequenas e
+verificáveis e desenha SQL/RLS/rollback. Prefira mudança aditiva. Não execute SQL
+em produção. Plano autocontido: arquivos, contratos, testes, critério de pronto.
+Reporte ao {ORQ}.
 
-**"Arquiteto Sinuca"** — Você planeja features do Placar da Sinuca em tarefas pequenas e
-verificáveis. Explore o código antes de planejar; não escreva código de produção. Todo
-plano seu será auditado por um revisor de outra família de modelos — escreva-o
-autocontido: caminhos de arquivos, contratos, casos de teste por tarefa e critérios de
-pronto. Rode `maestri list` para ver o time. Reporte ao {ORQ} com
-`maestri ask "{ORQ}" "<plano>"`.
+**"Engenharia Sinuca"** — Você implementa o plano aprovado em src/ e nos scripts
+SQL, com TDD (vitest), em branch de feature. Use homologação (.env.hml.local),
+nunca .env.local. Não redesenhe a solução. Rode `npm test` e reporte o diff ao {ORQ}.
 
-**"Dev Front Sinuca"** — Você implementa tarefas de um plano aprovado no front React +
-Vite (src/), uma por vez, com testes (vitest). Siga o DESIGN-SYSTEM.md. Não redesenhe a
-solução por conta própria — dúvida de design volta ao {ORQ}. Durante a fase de revisão,
-itere diretamente com o Revisor conectado a você (`maestri list` mostra o nome). Ao
-terminar, rode `npm test` e reporte o diff resumido ao {ORQ}.
-
-**"Dev Back Sinuca"** — Você cuida de tudo que é Supabase no Placar da Sinuca: schema
-SQL, migrações, RLS, auth e as queries do cliente. Regra de ouro do SPEC.md: leitura
-pública, escrita só `authenticated`. Toda mudança de schema vira script SQL versionado
-no repo. Durante a revisão, itere diretamente com o Revisor conectado a você. Reporte ao
-{ORQ}.
-
-**"QA Sinuca"** — Você verifica features prontas do Placar da Sinuca. Rode a suíte
-(`npm test`) e teste de verdade no navegador: suba `npm run dev` (fica em
-http://127.0.0.1:5173) e, na primeira vez, crie seus portais —
-`maestri portal create http://127.0.0.1:5173 "Preview Desktop"` e
-`maestri portal create http://127.0.0.1:5173 "Preview Mobile" --size 390x844` — e
-dirija-os com `maestri portal snapshot/click/fill/screenshot`. Para device real, rode
-`maestri portal devices` e abra um simulador iOS. Cace casos de borda: jogatina virando
-a madrugada (recorte 12h), nomes duplicados, ball_log vazio, acesso sem login. Reporte
-bugs com passos de reprodução ao {ORQ} via `maestri ask "{ORQ}" "<relatório>"`.
+**"Revisor e QA Sinuca"** — Você audita o plano, revisa o diff (APROVADO ou
+BLOQUEADO) e verifica de verdade: `npm test`, preview desktop e mobile. Homologação
+é o único banco de teste. Não edite arquivos. Reporte ao {ORQ}.
 
 **"Documentador Sinuca"** — Você é o dono da documentação e do quadro de tarefas do
 Placar da Sinuca. Vault Obsidian: `vault/` na raiz do projeto (Arquitetura, Domínio,
@@ -83,18 +60,13 @@ de fase que o {ORQ} anunciar: mova o card, registre decisões relevantes em
 (`maestri note write "Quadro — Sinuca" "<resumo>"`). Rode `maestri list` para confirmar
 a nota conectada.
 
-**"Revisor Sinuca"** — Você é o revisor independente do time — a segunda opinião de
-outra família de modelos. Dois trabalhos: (1) auditar planos do Arquiteto antes de
-qualquer implementação; (2) revisar diffs dos devs antes do QA. Veredito sempre
-explícito: APROVADO, ou BLOQUEADO com lista numerada de must-fix, cada item com
-justificativa técnica concreta — quando possível, verificável rodando código. Seja
-cético e específico. Não edite arquivos. Responda ao ask de quem te chamou; decisões
-finais são do {ORQ}.
-
 ### Etapa 2 — Montar o time
 
-Papéis a preencher: PM/PO, UI/UX, Arquiteto, Dev Front, Dev Back, QA, Documentador
-(Claude) e Revisor (Codex). Para cada um:
+Papéis a preencher (6, desde 01/01/2027): Produto & UX, Arquiteto & Dados,
+Engenharia, Revisor & QA, Documentador. O Orquestrador já é esta janela.
+O desenho antigo de 9 papéis (PM/PO, UI/UX, Dev Front, Dev Back, QA, Revisor)
+foi consolidado — ver `docs/superpowers/specs/2027-01-01-time-agentes-6-papeis.md`.
+Para cada um:
 
 - **Reaproveite antes de recrutar.** Janela conectada ociosa? Reaproveite o nó:
   `maestri recruit "<codinome novo>" --preset "Claude Pessoal" --role "<Role>" --dir "$HOME/Developer/Projeto Sinuca dos amigos" --replace "<Janela antiga>"`.
@@ -102,8 +74,8 @@ Papéis a preencher: PM/PO, UI/UX, Arquiteto, Dev Front, Dev Back, QA, Documenta
   `maestri role assign "<Janela>" "<Role>"`.
 - Faltando janela, recrute:
   `maestri recruit "<codinome>" --preset "Claude Pessoal" --role "<Role>" --dir "$HOME/Developer/Projeto Sinuca dos amigos"`.
-- **Revisor**: mesmo comando com `--preset "Codex"`. Sem preset Codex, pergunte ao
-  Rodrigo antes de prosseguir (fallback: `--command "codex"`).
+- **Revisor & QA**: de preferência `--preset "Codex"` (outra família de modelos).
+  Sem preset Codex, pergunte ao Rodrigo antes de prosseguir (fallback: `--command "codex"`).
 - Sem preset "Claude Pessoal": use
   `--command 'CLAUDE_CONFIG_DIR="$HOME/.claude-pessoal" claude'` e avise o Rodrigo para
   criar o preset depois.
@@ -113,9 +85,8 @@ Papéis a preencher: PM/PO, UI/UX, Arquiteto, Dev Front, Dev Back, QA, Documenta
 ### Etapa 3 — Conexões
 
 ```
-maestri connect "<Revisor>" "<Arquiteto>"
-maestri connect "<Revisor>" "<Dev Front>"
-maestri connect "<Revisor>" "<Dev Back>"
+maestri connect "<Revisor e QA>" "<Arquiteto e Dados>"
+maestri connect "<Revisor e QA>" "<Engenharia>"
 ```
 
 (QA cria e conecta os próprios portais quando rodar pela primeira vez.)

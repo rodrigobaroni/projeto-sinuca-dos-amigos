@@ -279,6 +279,32 @@ insert into pool_tables (name, sort_order, active)
 values ('Mesa 1', 1, true), ('Mesa 2', 2, true)
 on conflict do nothing;
 
+-- Temporadas -------------------------------------------------------
+-- Recorte por intervalo de played_at. Nao ha season_id em matches:
+-- rollback = DROP TABLE seasons + revert do front.
+-- Virada as 12h00 BRT (15:00Z), alinhada ao Dia de Jogatina.
+create table if not exists public.seasons (
+  id         uuid primary key default gen_random_uuid(),
+  slug       text not null unique,
+  label      text not null,
+  starts_at  timestamptz not null,
+  ends_at    timestamptz,
+  is_current boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint seasons_valid_range check (ends_at is null or ends_at > starts_at),
+  constraint seasons_slug_not_blank check (btrim(slug) <> ''),
+  constraint seasons_label_not_blank check (btrim(label) <> '')
+);
+
+create unique index if not exists seasons_single_current_idx
+  on public.seasons (is_current) where (is_current = true);
+
+insert into public.seasons (slug, label, starts_at, ends_at, is_current)
+values
+  ('2026', 'Temporada 2026', '2026-01-01T15:00:00Z', '2027-01-01T15:00:00Z', false),
+  ('2027', 'Temporada 2027', '2027-01-01T15:00:00Z', null, true)
+on conflict (slug) do nothing;
+
 -- ============================================================
 --  RLS (Row Level Security)
 --  Leitura: liberada para todos (qualquer pessoa com o link).
@@ -290,6 +316,11 @@ alter table audit_logs enable row level security;
 alter table match_clips enable row level security;
 alter table pool_tables enable row level security;
 alter table attendance enable row level security;
+alter table public.seasons enable row level security;
+
+grant select on public.seasons to anon;
+grant select, insert, update, delete on public.seasons to authenticated;
+grant select, insert, update, delete on public.seasons to service_role;
 
 -- Leitura publica
 drop policy if exists "leitura publica players" on players;
@@ -315,6 +346,10 @@ create policy "leitura publica pool_tables"
 drop policy if exists "leitura publica attendance" on attendance;
 create policy "leitura publica attendance"
   on attendance for select using (true);
+
+drop policy if exists "leitura publica seasons" on public.seasons;
+create policy "leitura publica seasons"
+  on public.seasons for select using (true);
 
 -- Escrita somente para logado (admin)
 drop policy if exists "escrita admin players" on players;
@@ -351,6 +386,13 @@ create policy "escrita admin attendance"
   on attendance for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
+
+drop policy if exists "escrita admin seasons" on public.seasons;
+create policy "escrita admin seasons"
+  on public.seasons for all
+  to authenticated
+  using (true)
+  with check (true);
 
 -- Storage: leitura publica, escrita somente admin autenticado.
 drop policy if exists "leitura publica match clip files" on storage.objects;

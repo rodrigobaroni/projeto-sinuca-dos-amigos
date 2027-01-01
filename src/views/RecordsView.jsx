@@ -2,11 +2,31 @@ import { ViewHead } from "../components/layout.jsx";
 import { Record, RecordSection } from "../components/recordCards.jsx";
 import { bestLosingStreak, computeStats, h2hRecords, marathonRecord, rankedFrom, specialRecordCounts } from "../domain/stats.js";
 
-export function RecordsView({ players, finished }) {
+export function RecordsView({ players, finished, champions = [], onOpenSeason }) {
   const set = finished;
   const setStats = computeStats(players, set);
   const rankedStats = rankedFrom(setStats);
-  if (!finished.length) return <><ViewHead eyebrow="hall da fama" title="Records" /><div className="empty">Sem records ainda. Joguem aí!</div></>;
+  const hall = (
+    <div className="hall-fame-list">
+      {champions.map(({ season, champion, ranked }) => (
+        <article key={season.slug} className="card hall-fame-card">
+          <div className="eyebrow">Hall da Fama — Campeões por Temporada</div>
+          {champion ? (
+            <div className="hall-fame-row">
+              <div>
+                <strong>Temporada {season.slug} · {champion.name}</strong>
+                <div className="rank-sub">{champion.wins} vitórias em {champion.total} jogos ({champion.pct}%){ranked?.[1]?.total ? ` · Vice: ${ranked[1].name} (${ranked[1].wins}V, ${ranked[1].pct}%)` : ""}</div>
+              </div>
+              <button className="btn ghost small" type="button" onClick={() => onOpenSeason?.(season.slug)}>Abrir Temporada {season.slug}</button>
+            </div>
+          ) : (
+            <div className="rank-sub">Temporada {season.slug} ainda sem campeão.</div>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+  if (!finished.length) return <><ViewHead eyebrow="hall da fama" title="Hall & Records" />{hall}<div className="empty">Sem records ainda. Joguem aí!</div></>;
 
   const values = Object.values(setStats);
   const mostWins = rankedStats[0];
@@ -25,11 +45,8 @@ export function RecordsView({ players, finished }) {
 
   return (
     <section className="records-page">
-      <ViewHead eyebrow="hall da fama" title="Records" />
-      <div className="records-period-pills" aria-label="Filtro de período visual">
-        <span className="mchip active">Geral</span>
-        <span className="mchip">Jun/26</span>
-      </div>
+      <ViewHead eyebrow="hall da fama" title="Hall & Records" />
+      {hall}
 
       <RecordSection title="hall da fama">
         <Record label="mais vitórias" desc="Quem mais saiu vencedor nas partidas." value={mostWins.wins} holder={mostWins.name} />

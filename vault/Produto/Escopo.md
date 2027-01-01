@@ -18,6 +18,7 @@ Fonte: `SPEC.md` na raiz do repositório.
 
 Adicionado depois da v1 (visível no código e no schema):
 - [[Duplas 2x2]] e ranking de parcerias.
+- [[Temporadas]] 2026/2027 e [[Layout 2027]].
 - [[Partida ao Vivo]] com múltiplas mesas simultâneas.
 - Logs de auditoria (`audit_logs`).
 - Clipes de vídeo vinculados à partida (`match_clips`, alimentado pelo app iOS — ver `CLIPS-IOS-CONTRACT.md`).

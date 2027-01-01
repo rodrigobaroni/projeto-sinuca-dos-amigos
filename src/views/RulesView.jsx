@@ -1,6 +1,6 @@
 import { ViewHead } from "../components/layout.jsx";
 
-export function RulesView() {
+export function RulesView({ embedded = false }) {
   const sections = [
     ["O estouro (saque inicial)", ["As bolas que caem no estouro não definem o grupo de ninguém.", "O grupo (pares ou ímpares) só é decidido pela primeira bola encaçapada depois do estouro.", "Se no estouro o jogador encaçapar uma bola e também a branca: passa a vez e cai uma bola do adversário."]],
     ["Definindo o grupo", ["Depois do estouro, a primeira bola que você encaçapa define seu grupo: caiu uma par, você joga com as pares; caiu uma ímpar, joga com as ímpares.", "O adversário fica automaticamente com o outro grupo."]],
@@ -11,7 +11,8 @@ export function RulesView() {
   ];
   return (
     <>
-      <ViewHead eyebrow="como joga" title="Regras"><div className="rank-sub rules-subtitle">Sinuquinha — regra suja, no estilo Baianinho de Mauá.</div></ViewHead>
+      {!embedded && <ViewHead eyebrow="como joga" title="Regras"><div className="rank-sub rules-subtitle">Sinuquinha — regra suja, no estilo Baianinho de Mauá.</div></ViewHead>}
+      {embedded && <div className="rank-sub rules-subtitle">Sinuquinha — regra suja, no estilo Baianinho de Mauá.</div>}
       <div className="rules-grid">
         {sections.map(([title, items]) => (
           <div className="card" key={title}>
