@@ -332,10 +332,10 @@ label.fld{display:block;margin-bottom:12px;min-width:0}
 label.fld span{display:block;font-family:'Space Mono';font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--brass);margin-bottom:6px}
 
 /* ---------- Match feed ---------- */
-.match{display:flex;align-items:center;gap:8px;padding:12px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
-.match .side{flex:1 1 0;display:flex;align-items:center;gap:8px;min-width:0}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:12px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line);margin-bottom:8px;cursor:pointer;width:100%}
+.match .side{display:flex;align-items:center;gap:8px;min-width:0}
 .match .side.right{justify-content:flex-end;text-align:right}
-.match .pname{flex:1 1 auto;min-width:0;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match .pname{display:block;flex:1 1 auto;min-width:0;width:100%;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .match .pname.win{color:var(--gold)}
 .match .vs{font-family:'Anton';color:var(--muted);font-size:13px;flex:0 0 auto;padding:0 2px}
 .match .date{font-family:'Space Mono';font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
