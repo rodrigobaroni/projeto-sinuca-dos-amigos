@@ -338,7 +338,7 @@ label.fld span{display:block;font-family:'Space Mono';font-size:11px;letter-spac
 .match .pname{display:block;flex:1 1 auto;min-width:0;width:100%;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .match .pname.win{color:var(--gold)}
 .match .vs{font-family:'Anton';color:var(--muted);font-size:13px;flex:0 0 auto;padding:0 2px}
-.match .date{font-family:'Space Mono';font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
+.match .date{font-family:'Space Mono';font-size:11px;color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap}
 
 /* ---------- Records ---------- */
 .records-page{font-family:var(--font-body)}
@@ -806,7 +806,7 @@ hr.brass{border:none;border-top:1px solid var(--line);margin:16px 0}
   .rank-list-featured{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rank-row.top:nth-child(1){grid-column:auto}
   .match-list{grid-template-columns:minmax(0,1fr)}
-  .match-day-group{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .match-day-group{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rules-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .rec-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }

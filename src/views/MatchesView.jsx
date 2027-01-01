@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { PlayerBall } from "../components/balls.jsx";
 import { ViewHead } from "../components/layout.jsx";
-import { fmtDate, gameDayKey } from "../utils/date.js";
+import { gameDayKey } from "../utils/date.js";
 import { matchMode, matchPlayerIds, matchSides, sideLabel, winnerSide } from "../domain/match.js";
 
 export function MatchesView({ finished, liveMatches = [], clips = [], isAdmin, playerById, openMatch, go, season }) {
@@ -54,7 +54,7 @@ export function MatchesView({ finished, liveMatches = [], clips = [], isAdmin, p
                 return (
                   <button key={match.id} className="match" onClick={() => openMatch(match.id)}>
                     <div className="side"><PlayerBall player={playerA} size={30} /><span className={`pname ${playerAWon ? "win" : ""}`}>{sideLabel(match, "a", (id) => playerById(id)?.name)}</span></div>
-                    <div className="match-center"><div className="vs">VS</div><div className="date">{matchMode(match)} · {fmtDate(match.played_at)}{(match.ball_log || []).length ? ` · ${match.ball_log.length} bolas` : ""}{clipCount ? ` · ${clipCount} clipe${clipCount !== 1 ? "s" : ""}` : ""}</div></div>
+                    <div className="match-center"><div className="vs">VS</div><div className="date">{matchMode(match)}{(match.ball_log || []).length ? ` · ${match.ball_log.length} bolas` : ""}{clipCount ? ` · ${clipCount} clipe${clipCount !== 1 ? "s" : ""}` : ""}</div></div>
                     <div className="side right"><span className={`pname ${playerBWon ? "win" : ""}`}>{sideLabel(match, "b", (id) => playerById(id)?.name)}</span><PlayerBall player={playerB} size={30} /></div>
                   </button>
                 );
