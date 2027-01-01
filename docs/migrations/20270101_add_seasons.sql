@@ -29,8 +29,10 @@ comment on table public.seasons is
   'Temporadas do ranking. A partida pertence à temporada pelo played_at; matches não tem season_id.';
 
 -- Desde 2026-10-30 tabelas novas em public não são expostas sozinhas na Data API.
-grant select on public.seasons to anon;
-grant select, insert, update, delete on public.seasons to authenticated;
+-- O app só lê seasons. Temporada nova entra só por SQL de migração.
+-- Sem policy de insert/update/delete para anon ou authenticated.
+grant select on public.seasons to anon, authenticated;
+revoke insert, update, delete on public.seasons from anon, authenticated;
 grant select, insert, update, delete on public.seasons to service_role;
 
 alter table public.seasons enable row level security;
@@ -40,16 +42,8 @@ create policy "leitura publica seasons"
   on public.seasons for select
   using (true);
 
--- Escrita só para o papel admin (AUTH-01: public.has_role). Leitura continua
--- pública pela policy acima. gestor_partida e membro não escrevem temporadas.
--- Quem já aplicou a versão anterior (using true) rode
--- docs/migrations/20270101_fix_seasons_rls.sql
+-- Remove policies de escrita de versões anteriores, se existirem.
 drop policy if exists "escrita admin seasons" on public.seasons;
-create policy "escrita admin seasons"
-  on public.seasons for all
-  to authenticated
-  using ((select public.has_role('admin')))
-  with check ((select public.has_role('admin')));
 
 insert into public.seasons (slug, label, starts_at, ends_at, is_current)
 values

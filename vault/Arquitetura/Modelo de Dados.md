@@ -81,6 +81,6 @@ Array JSON ordenado. Cada entrada:
 - `matches_single_live_idx` foi **removido** de propósito: hoje há mais de uma mesa e várias partidas ao vivo simultâneas são esperadas. Ver [[Partida ao Vivo]].
 
 ## `seasons`
-Tabela aditiva (migration `docs/migrations/20270101_add_seasons.sql`). Não há FK em `matches`. Leitura pública. Escrita só com `public.has_role('admin')`. Quem já aplicou a policy antiga usa `docs/migrations/20270101_fix_seasons_rls.sql`. Seed: 2026 encerrada e 2027 atual, virada às 15:00Z. Ver [[Temporadas]].
+Tabela aditiva (migration `docs/migrations/20270101_add_seasons.sql`). Não há FK em `matches`. Leitura pública. Sem policy de escrita para o app: temporada nova entra só por SQL. Quem já aplicou a versão com escrita usa `docs/migrations/20270101_seasons_readonly.sql`. Seed: 2026 encerrada e 2027 atual, virada às 15:00Z. Ver [[Temporadas]].
 
 Relacionado: [[Segurança e RLS]] · [[Estatísticas e Ranking]] · [[Banco de Homologação]] · [[Temporadas]]

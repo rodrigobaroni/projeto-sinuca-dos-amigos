@@ -31,8 +31,11 @@ create unique index if not exists seasons_single_current_idx
 comment on table public.seasons is
   'Temporadas do ranking. A partida pertence à temporada pelo played_at; matches não tem season_id.';
 
-grant select on public.seasons to anon;
-grant select, insert, update, delete on public.seasons to authenticated;
+-- O app só lê seasons. Temporada nova entra só por SQL de migração.
+-- Sem policy de insert/update/delete para anon ou authenticated.
+-- Não depende de public.has_role nem de profiles (AUTH-01 fora de produção).
+grant select on public.seasons to anon, authenticated;
+revoke insert, update, delete on public.seasons from anon, authenticated;
 grant select, insert, update, delete on public.seasons to service_role;
 
 alter table public.seasons enable row level security;
@@ -42,15 +45,7 @@ create policy "leitura publica seasons"
   on public.seasons for select
   using (true);
 
--- Escrita só para o papel admin (AUTH-01: public.has_role). Leitura pública.
--- Produção ainda não tem public.has_role: esta migration só pode ser aplicada
--- depois que profiles/has_role existirem. Não aplicar sem OK do Rodrigo.
 drop policy if exists "escrita admin seasons" on public.seasons;
-create policy "escrita admin seasons"
-  on public.seasons for all
-  to authenticated
-  using ((select public.has_role('admin')))
-  with check ((select public.has_role('admin')));
 
 insert into public.seasons (slug, label, starts_at, ends_at, is_current)
 values

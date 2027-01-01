@@ -132,11 +132,12 @@ psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_add_seasons.sql
 
 Rollback em HML: `docs/migrations/20270101_drop_seasons_rollback.sql`.
 
-Se a versão anterior já estiver aplicada (policy de escrita para qualquer
-`authenticated`), a correção é só de policy:
+Se a versão anterior já estiver aplicada (com policy de escrita), deixe
+`seasons` somente leitura:
 
 ```bash
-psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_fix_seasons_rls.sql
+psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_seasons_readonly.sql
 ```
 
-Leitura continua pública. Escrita passa a exigir `public.has_role('admin')`.
+Leitura continua pública. Não há policy de insert/update/delete para anon
+nem authenticated. Temporada nova entra só por SQL.

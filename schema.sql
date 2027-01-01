@@ -318,8 +318,8 @@ alter table pool_tables enable row level security;
 alter table attendance enable row level security;
 alter table public.seasons enable row level security;
 
-grant select on public.seasons to anon;
-grant select, insert, update, delete on public.seasons to authenticated;
+grant select on public.seasons to anon, authenticated;
+revoke insert, update, delete on public.seasons from anon, authenticated;
 grant select, insert, update, delete on public.seasons to service_role;
 
 -- Leitura publica
@@ -387,13 +387,8 @@ create policy "escrita admin attendance"
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
--- Depende de public.has_role (AUTH-01). Sem essa funcao a policy nao deve ser criada.
+-- Sem policy de escrita: o app só lê seasons. Temporada nova entra por SQL.
 drop policy if exists "escrita admin seasons" on public.seasons;
-create policy "escrita admin seasons"
-  on public.seasons for all
-  to authenticated
-  using ((select public.has_role('admin')))
-  with check ((select public.has_role('admin')));
 
 -- Storage: leitura publica, escrita somente admin autenticado.
 drop policy if exists "leitura publica match clip files" on storage.objects;
