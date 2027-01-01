@@ -137,7 +137,7 @@ header{
 .hall-fame-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .player-season-compare{margin:0 0 14px}
 .panel-season-badge{display:inline-flex;margin:0 0 12px}
-.match-day-group{margin-bottom:14px}
+.match-day-group{display:grid;gap:8px;margin-bottom:14px;min-width:0}
 .match-day-label{margin:0 0 8px}
 .rules-modal-bg{
   position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:80;
@@ -782,7 +782,8 @@ hr.brass{border:none;border-top:1px solid var(--line);margin:16px 0}
   .rank-row{margin-bottom:0;padding:14px}
   .rank-row.top:nth-child(1){grid-column:1/-1}
   .rank-list-featured .rank-row.top:nth-child(1){grid-column:auto}
-  .match-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .match-list{grid-template-columns:minmax(0,1fr);gap:12px}
+  .match-day-group{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .match{margin-bottom:0;padding:14px}
   .rec-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .player-evolution-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -804,7 +805,8 @@ hr.brass{border:none;border-top:1px solid var(--line);margin:16px 0}
   .rank-list{grid-template-columns:repeat(3,minmax(0,1fr))}
   .rank-list-featured{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rank-row.top:nth-child(1){grid-column:auto}
-  .match-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .match-list{grid-template-columns:minmax(0,1fr)}
+  .match-day-group{grid-template-columns:repeat(3,minmax(0,1fr))}
   .rules-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .rec-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
