@@ -144,6 +144,13 @@ export function defaultGameDay(matches = []) {
   return gameDayKey(latest === null ? Date.now() : latest);
 }
 
+// Ano civil no fuso do produto. A temporada vira à meia-noite de 01/01,
+// independente do Dia de Jogatina, que continua cortando ao meio-dia.
+export function calendarYear(ts) {
+  const parts = zonedParts(ts);
+  return parts ? parts.year : "";
+}
+
 // Antes do meio-dia ainda e a noite anterior.
 export function gameDayKey(ts) {
   const parts = zonedParts(ts);

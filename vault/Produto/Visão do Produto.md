@@ -26,7 +26,10 @@ Tema mesa de feltro: fundo verde, dourado para o vencedor, azul giz para intera�
 O sistema visual completo vive em `DESIGN-SYSTEM.md` na raiz do repositório. **Não existe design system formalizado em ferramenta** — o padrão vive no markdown e no código.
 
 ## Onde o produto está hoje
-Em produção, com uso real. O banco de [[Banco de Homologação|homologação]] tem 406 partidas e 11 jogadores registrados, o que dá uma boa ideia da escala: um grupo pequeno, muitas partidas por noite.
+Em produção, com uso real. Retrato de 01/01/2027 (produção, backup somente-leitura): **1.955 partidas**, **24 jogadores**, temporada 2026 de 23/06/2026 a 01/12/2026. Campeão de 2026: Felipe Kchevi (564V). Homologação continua sendo o único banco em que agentes testam escrita.
+
+## Objetivo de 2027
+Ranking da temporada atual começa zerado; o histórico de 2026 permanece consultável pelo seletor. Ver [[Temporadas]] e [[Layout 2027]].
 
 > [!warning] Três recordes exibidos hoje estão errados
 > "Lavador / 7x0" e "Maratonista" mostram números que não correspondem à realidade. Ver [[AUD-03 Record lavador é fictício]] e [[AUD-04 Maratonista usa dia UTC]].

@@ -68,7 +68,7 @@ header{
   margin:0 -16px 14px;padding:13px 18px;
   background:linear-gradient(180deg,rgba(7,39,28,.97),rgba(7,39,28,.8) 70%,transparent);
   backdrop-filter:blur(8px);
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
 }
 #view{width:100%}
 .app-footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:30px 0 4px}
@@ -85,7 +85,73 @@ header{
   font-family:var(--font-display);font-weight:400;letter-spacing:.5px;
   font-size:21px;line-height:1;text-transform:uppercase;
 }
-.brand h1 small{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:3px;color:var(--brass);margin-top:3px}
+.brand h1 small{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:1.4px;color:var(--brass);margin-top:3px;text-transform:none}
+.header-controls{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+.season-select{
+  display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;
+  background:var(--felt-700);border:1px solid var(--brass);
+  color:var(--cream-100);border-radius:999px;padding:6px 12px;
+  font-size:13px;font-weight:600;
+}
+.season-select span:first-child{color:var(--muted-100);font-weight:500;flex:0 0 auto}
+.season-select select{
+  background:transparent;border:none;color:var(--cream-100);
+  font-weight:700;font-size:13px;cursor:pointer;outline:none;min-width:0;flex:1 1 auto;
+}
+.season-select select option{background:var(--felt-900);color:var(--cream-100)}
+.season-badge{
+  font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;text-transform:uppercase;
+  font-family:var(--font-mono);letter-spacing:.4px;
+}
+.season-badge-ativa{background:rgba(70,194,224,.2);color:var(--chalk);border:1px solid rgba(70,194,224,.4)}
+.season-badge-encerrada{background:rgba(205,170,84,.2);color:var(--brass);border:1px solid rgba(205,170,84,.4)}
+.season-badge-historico{background:rgba(244,196,48,.18);color:var(--gold);border:1px solid rgba(244,196,48,.4)}
+.help-btn{
+  width:36px;height:36px;border-radius:50%;flex:0 0 36px;
+  border:1px solid var(--line);background:var(--felt-700);color:var(--cream-100);
+  font-weight:700;cursor:pointer;font-size:15px;
+}
+.help-btn:hover,.help-btn:focus-visible{border-color:var(--gold);color:var(--gold)}
+.season-ribbon{margin:0 0 12px}
+.ribbon-box{
+  background:rgba(205,170,84,.12);border:1px solid rgba(205,170,84,.35);
+  border-radius:12px;padding:10px 14px;font-size:13px;color:var(--cream-200);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.ribbon-box button{
+  background:transparent;border:1px solid var(--gold);color:var(--gold);
+  border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer;
+}
+.ranking-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ranking-hint{font-size:12px;color:var(--muted-200);margin-bottom:12px}
+.empty-hero{
+  text-align:center;padding:34px 20px;
+  background:linear-gradient(160deg,rgba(21,82,59,.85),rgba(7,39,28,.92));
+  border:1px dashed rgba(244,196,48,.45);border-radius:18px;margin-bottom:16px;
+}
+.empty-hero h2{font-family:var(--font-display);font-size:28px;color:var(--gold);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.03em}
+.empty-hero p{color:var(--cream-300);max-width:520px;margin:0 auto 18px;font-size:14px;line-height:1.5}
+.btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hall-fame-list{display:grid;gap:12px;margin-bottom:14px}
+.hall-fame-card{border-color:var(--gold)}
+.hall-fame-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.player-season-compare{margin:0 0 14px}
+.panel-season-badge{display:inline-flex;margin:0 0 12px}
+.match-day-group{display:grid;gap:8px;margin-bottom:14px;min-width:0}
+.match-day-label{grid-column:1/-1;margin:0 0 8px}
+.rules-modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:80;
+  display:flex;align-items:center;justify-content:center;
+  padding:16px 16px calc(88px + env(safe-area-inset-bottom));
+}
+.rules-modal{
+  max-width:560px;width:100%;max-height:min(88dvh, calc(100dvh - 120px));overflow:auto;
+  background:var(--felt-900);border:1px solid var(--brass);
+  border-radius:18px;padding:20px;
+}
+.rules-modal .display-title{font-family:var(--font-display);font-size:22px;margin:6px 0 10px;text-transform:uppercase}
+.rules-lead{font-size:14px;color:var(--cream-300);line-height:1.55;margin-bottom:12px}
+.rules-modal .btn{width:100%;margin-top:12px}
 .who{font-family:var(--font-mono);font-size:12px;color:var(--muted);text-align:right;line-height:1.3}
 .who b{color:var(--gold)}
 
@@ -266,13 +332,13 @@ label.fld{display:block;margin-bottom:12px;min-width:0}
 label.fld span{display:block;font-family:'Space Mono';font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--brass);margin-bottom:6px}
 
 /* ---------- Match feed ---------- */
-.match{display:flex;align-items:center;gap:8px;padding:12px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
-.match .side{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:12px;border-radius:14px;background:var(--surface-1);border:1px solid var(--line);margin-bottom:8px;cursor:pointer;width:100%}
+.match .side{display:flex;align-items:center;gap:8px;min-width:0}
 .match .side.right{justify-content:flex-end;text-align:right}
-.match .pname{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match .pname{display:block;flex:1 1 auto;min-width:0;width:100%;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .match .pname.win{color:var(--gold)}
 .match .vs{font-family:'Anton';color:var(--muted);font-size:13px;flex:0 0 auto;padding:0 2px}
-.match .date{font-family:'Space Mono';font-size:11px;color:var(--muted);text-align:center;margin-top:6px}
+.match .date{font-family:'Space Mono';font-size:11px;color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap}
 
 /* ---------- Records ---------- */
 .records-page{font-family:var(--font-body)}
@@ -716,7 +782,8 @@ hr.brass{border:none;border-top:1px solid var(--line);margin:16px 0}
   .rank-row{margin-bottom:0;padding:14px}
   .rank-row.top:nth-child(1){grid-column:1/-1}
   .rank-list-featured .rank-row.top:nth-child(1){grid-column:auto}
-  .match-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .match-list{grid-template-columns:minmax(0,1fr);gap:12px}
+  .match-day-group{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .match{margin-bottom:0;padding:14px}
   .rec-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .player-evolution-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -738,7 +805,8 @@ hr.brass{border:none;border-top:1px solid var(--line);margin:16px 0}
   .rank-list{grid-template-columns:repeat(3,minmax(0,1fr))}
   .rank-list-featured{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rank-row.top:nth-child(1){grid-column:auto}
-  .match-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .match-list{grid-template-columns:minmax(0,1fr)}
+  .match-day-group{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rules-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .rec-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
@@ -797,6 +865,13 @@ hr.brass{border:none;border-top:1px solid var(--line);margin:16px 0}
   .rank-row-large .rank-wl .wl{font-size:8px;letter-spacing:.8px}
 }
 
+@media (max-width:720px){
+  header{align-items:flex-start}
+  .header-controls{width:100%}
+  .season-select span:first-child{display:none}
+  .who{width:100%;text-align:left;margin-top:2px}
+}
+
 @media (max-width:380px){
   .app{padding-left:12px;padding-right:12px}
   header{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
@@ -839,10 +914,10 @@ button.card,button.rank-row,button.match,button.select{font:inherit;color:inheri
 .live-label .eyebrow{color:var(--chalk)}
 .live-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:10px}
 .live-row span{color:var(--muted)}
-.match-center{text-align:center}
+.match-center{flex:0 0 auto;text-align:center}
 .month-summary{margin:0 0 14px}
 .month-summary b{color:var(--gold)}
-.rules-subtitle{margin-top:8px}
+.rules-subtitle{margin:8px 0 12px}
 .rules-title{margin-bottom:10px}
 .rule-line{display:flex;gap:10px;margin-bottom:10px;font-size:15px;line-height:1.45}
 .rule-line span:first-child{color:var(--brass);flex:0 0 auto}

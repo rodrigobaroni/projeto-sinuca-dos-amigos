@@ -116,3 +116,22 @@ linhas.
 Daqui pra frente, teste sempre com `npm run dev:hml` / `npm run build:hml`.
 Reserve `npm run dev` / `npm run build` (que usam `.env.local`) só para
 publicar de verdade em produção.
+
+## Parte 5 — Temporadas (2027), sem migração
+
+A temporada é o ano civil de `played_at` em `America/Sao_Paulo`. A virada é
+à **meia-noite de 01/01** no horário de Brasília. O app não lê nem escreve
+`public.seasons`, e produção não recebe SQL.
+
+O deploy preview do PR aponta para este banco de HML. Confira no preview:
+
+- 2027 abre zerado se ainda não houver partida depois de 01/01/2027 00:00 BRT.
+- 2026 mantém o ranking histórico.
+- Nenhuma partida de 2026 cai em 2027. A última partida de HML foi em 01/12/2026.
+
+HML pode ainda ter a tabela `public.seasons` da tentativa anterior. O front
+novo ignora essa tabela. Se quiser removê-la, o SQL opcional está em
+[`docs/migrations/descartadas/20270101_drop_seasons_hml_cleanup.sql`](migrations/descartadas/20270101_drop_seasons_hml_cleanup.sql).
+Agentes não executam esse SQL. Os arquivos descartados estão em
+[`docs/migrations/descartadas/`](migrations/descartadas/README.md).
+Ver também [`docs/migrations/PRODUCAO-20270101-seasons.md`](migrations/PRODUCAO-20270101-seasons.md).

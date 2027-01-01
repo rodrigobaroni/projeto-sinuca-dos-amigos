@@ -1,3 +1,9 @@
 [build]
   command = "npm run build"
   publish = "dist"
+
+# Só o deploy preview desta branch. Não define production nem branch-deploy.
+# URL e chave anon de HML são públicas (role=anon).
+[context.deploy-preview.environment]
+  VITE_SUPABASE_URL = "https://sqkfyhjealdvjbzkdbrg.supabase.co"
+  VITE_SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxa2Z5aGplYWxkdmpiemtkYnJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ4MjM1NjIsImV4cCI6MjEwMDM5OTU2Mn0.RbX1SGKrQEFZRmgnpnXUsZYi9hRTT9Rbr-BAfg5lioE"

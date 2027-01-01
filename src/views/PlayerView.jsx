@@ -8,7 +8,7 @@ import { doublesPlayerStats } from "../domain/stats.js";
 
 const PROFILE_MODE_KEY = "sinuca-profile-mode";
 
-export function PlayerView({ players, finished, stats, clips = [], selectedPlayerId = "", onCurrentPlayerChange, playerById, openMatch }) {
+export function PlayerView({ players, finished, stats, clips = [], selectedPlayerId = "", onCurrentPlayerChange, playerById, openMatch, season, compareStats, rankedAll = [] }) {
   const firstActive = useMemo(() => players.find((player) => stats[player.id]?.total > 0)?.id || players[0]?.id || "", [players, stats]);
   const preferredPlayer = useMemo(
     () => players.some((player) => player.id === selectedPlayerId) ? selectedPlayerId : firstActive,
@@ -197,13 +197,22 @@ export function PlayerView({ players, finished, stats, clips = [], selectedPlaye
           ) : (
             <>
               <ProfileKpis total={playerStats.total} wins={playerStats.wins} losses={playerStats.losses} pct={playerStats.pct} />
+              {compareStats?.[selectedPlayer] && (
+                <div className="player-season-compare">
+                  <div className="eyebrow">comparativo {season?.slug || "temporada"} vs geral</div>
+                  <div className="rank-sub">
+                    Geral: {compareStats[selectedPlayer].wins}V · {compareStats[selectedPlayer].losses}D · {compareStats[selectedPlayer].pct}%
+                    {rankedAll.length ? ` · posição geral ${Math.max(1, rankedAll.findIndex((item) => item.id === selectedPlayer) + 1)}º` : ""}
+                  </div>
+                </div>
+              )}
               <PlayerMetricsSection metrics={playerMetrics} />
               <PlayerEvolutionSection evolution={evolution} />
 
               <section className="player-history-section">
                 <div className="section-head compact">
                   <div>
-                    <div className="eyebrow">recorte</div>
+                    <div className="eyebrow">confronto direto (H2H)</div>
                     <h2>Período</h2>
                   </div>
                   <span className="rank-sub">{filterLabel} · {filteredMatches.length} partida{filteredMatches.length !== 1 ? "s" : ""}</span>

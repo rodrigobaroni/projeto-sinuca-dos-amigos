@@ -8,7 +8,7 @@ tags: [código, arquitetura]
 ## Métodos
 | Método | O que faz |
 | --- | --- |
-| `loadScoreboard()` | Carrega players + matches em paralelo, depois clips |
+| `loadScoreboard()` | Carrega players + matches em paralelo e depois clips. A temporada é derivada no cliente, sem tabela no banco |
 | `getClipPublicUrl(path)` | URL pública do bucket `match-clips` |
 | `listAuditLogs(limit=100)` / `createAuditLog(entry)` | Auditoria |
 | `addPlayer` / `updatePlayer` | Jogadores |

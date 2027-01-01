@@ -19,7 +19,7 @@ import { AdminSettings } from "./AdminSettings.jsx";
 // (StartMatchPanel) e o retorno do perdedor pro fim da fila ao finalizar
 // (handleMatchFinished, ver onFinished nos tres pontos que finalizam
 // partida: LiveMatchRouter, o FinishMatchButton do card e finishWithPenalty).
-export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, auditLog, refreshAuditLogs, players, addPlayer, updatePlayer, liveMatches, finished, currentPlayerId, onCurrentPlayerChange, playerById, playerName, persistMatch, setMatches, load, showToast, requestConfirm, queue }) {
+export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, auditLog, refreshAuditLogs, players, addPlayer, updatePlayer, liveMatches, finished, currentPlayerId, onCurrentPlayerChange, playerById, playerName, persistMatch, setMatches, load, showToast, requestConfirm, queue, recordingSeason }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -123,6 +123,7 @@ export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, aud
     return (
       <>
         <ViewHead eyebrow="acesso restrito" title="Painel" />
+        {recordingSeason && <div className="season-badge season-badge-ativa panel-season-badge">Gravando em: {recordingSeason.label}</div>}
         <div className="card">
           <p className="admin-help">Faça login para acessar o painel. Quem não é admin só visualiza.</p>
           <label className="fld"><span>e-mail</span><input className="search no-margin" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
@@ -143,6 +144,7 @@ export function AdminView({ repo, isAdmin, setIsAdmin, adminUser, auditLogs, aud
 
   return (
     <>
+      {recordingSeason && <div className="season-badge season-badge-ativa panel-season-badge">Gravando em: {recordingSeason.label}</div>}
       <div className="admin-tabs">
         <button className={adminTab === "partida" ? "active" : ""} onClick={() => setAdminTab("partida")}>Partida</button>
         <button className={adminTab === "jogadores" ? "active" : ""} onClick={() => setAdminTab("jogadores")}>Jogadores</button>

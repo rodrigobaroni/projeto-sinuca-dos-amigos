@@ -1,9 +1,8 @@
 export const NAV = [
   { key: "ranking", label: "Ranking", icon: '<path d="M4 13v7M10 7v13M16 10v10M22 4v16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+  { key: "partidas", label: "Partidas", icon: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M7 10h10M7 14h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
   { key: "jogador", label: "Jogador", icon: '<circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 21a8 8 0 0116 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>' },
-  { key: "partidas", label: "Partidas", hidden: true, icon: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M7 10h10M7 14h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-  { key: "records", label: "Records", icon: '<path d="M8 4h8v4a4 4 0 01-8 0V4zM12 12v4M9 20h6M6 5H4v1a3 3 0 003 3M18 5h2v1a3 3 0 01-3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' },
-  { key: "regras", label: "Regras", icon: '<path d="M5 4a2 2 0 012-2h11v16H7a2 2 0 00-2 2V4z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M9 6h5M9 9.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  { key: "records", label: "Hall", icon: '<path d="M8 4h8v4a4 4 0 01-8 0V4zM12 12v4M9 20h6M6 5H4v1a3 3 0 003 3M18 5h2v1a3 3 0 01-3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' },
   { key: "admin", label: "Painel", adminLabel: "Painel", icon: '<rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
 ];
 

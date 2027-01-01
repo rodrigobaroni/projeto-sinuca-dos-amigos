@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { defaultGameDay, gameDayKey, gameDayRange, matchesInRange, playedAtISO, sortByPlayedAt } from "./date.js";
+import { calendarYear, defaultGameDay, gameDayKey, gameDayRange, matchesInRange, playedAtISO, sortByPlayedAt } from "./date.js";
 
 describe("game day date helpers", () => {
+  it("o ano civil vira à meia-noite BRT, não ao meio-dia", () => {
+    expect(calendarYear("2027-01-01T02:59:59.000Z")).toBe("2026");
+    expect(calendarYear("2027-01-01T03:00:00.000Z")).toBe("2027");
+    expect(calendarYear("2027-01-01T14:59:00.000Z")).toBe("2027");
+  });
+
   it("assigns matches before noon to the previous game day", () => {
     expect(defaultGameDay([{ played_at: "2026-06-25T05:30:00.000Z" }])).toBe("2026-06-24");
   });

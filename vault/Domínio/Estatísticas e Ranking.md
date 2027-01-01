@@ -38,6 +38,9 @@ Critérios de desempate, em ordem:
 3. **Menos** derrotas
 4. Nome (alfabético)
 
+## Ranking por temporada
+O App filtra `finished` com `filterMatchesBySeason` antes de `computeStats`. O ranking de 2026, enquanto só houver partidas daquela janela, coincide com o ranking geral antigo. Ver [[Temporadas]].
+
 ## Ranking do dia
 `RankingView.jsx` recalcula tudo para a janela do [[Dia de Jogatina]] selecionado — `computeStats(players, periodSingles)` — em vez de filtrar o ranking geral. Está correto: sequências dentro de uma noite são sequências daquela noite.
 
