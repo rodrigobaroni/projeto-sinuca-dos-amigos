@@ -1,9 +1,7 @@
 # Setup do time Maestri — passos que só o Rodrigo faz (UI)
 
-O design vigente (6 papéis, aprovado em 01/01/2027) está em
-[`docs/superpowers/specs/2027-01-01-time-agentes-6-papeis.md`](../superpowers/specs/2027-01-01-time-agentes-6-papeis.md).
-O desenho histórico de 9 janelas permanece em
-[`2026-08-26-time-maestri-sinuca-design.md`](../superpowers/specs/2026-08-26-time-maestri-sinuca-design.md).
+O design aprovado está em
+[`docs/superpowers/specs/2026-08-26-time-maestri-sinuca-design.md`](../superpowers/specs/2026-08-26-time-maestri-sinuca-design.md).
 O prompt para colar na janela do orquestrador está em
 [`PROMPT-ORQUESTRADOR.md`](PROMPT-ORQUESTRADOR.md) — cole o arquivo **inteiro**.
 

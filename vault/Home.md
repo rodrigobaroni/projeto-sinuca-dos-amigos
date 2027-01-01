@@ -57,7 +57,7 @@ Documentação viva do projeto **Sinuca dos Amigos**. Abra esta pasta (`vault/`)
 - [[ADR-004 Política de Backup e Produção]]
 
 ### Agentes
-- [[Time de Agentes]] — 6 papéis (Orquestrador, Produto & UX, Arquiteto & Dados, Engenharia, Revisor & QA, Documentador)
+- [[Time de Agentes]] — 6 papéis no Orca; o time Maestri segue existindo até o Rodrigo decidir
 
 ### Código
 - [[Mapa do Código]]

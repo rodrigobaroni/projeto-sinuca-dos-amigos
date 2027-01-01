@@ -4,10 +4,12 @@ status: aprovado
 ---
 # ADR-003 Estrutura de Agentes com Superpowers
 
-Aprovado pelo Rodrigo em 01/01/2027. Detalhe em [[Time de Agentes]].
+Aprovado pelo Rodrigo em 01/01/2027. Ajuste de escopo às 18h10: o time novo monta no **Orca**, não no Maestri. Detalhe em [[Time de Agentes]].
 
 ## Decisão
-Consolidar os 9 papéis Maestri de 2026-08-26 em 6: Orquestrador, Produto & UX, Arquiteto & Dados, Engenharia, Revisor & QA e Documentador.
+Documentar 6 papéis para o Orca: Orquestrador, Produto & UX, Arquiteto & Dados, Engenharia, Revisor & QA e Documentador.
+
+Os agentes do Maestri continuam existindo até o Rodrigo decidir. Specs, prompts e setup do Maestri não são alterados por esta decisão.
 
 Trava comum: sem push na `main`, sem SQL em produção e sem deploy de produção sem OK explícito do Rodrigo.
 

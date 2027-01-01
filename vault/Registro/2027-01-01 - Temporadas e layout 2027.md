@@ -9,7 +9,7 @@ Sessão de implementação das decisões aprovadas pelo Rodrigo em 01/01/2027.
 - Tabela aditiva `public.seasons` (migration HML + arquivo de produção **não aplicado**).
 - Recorte de ranking por temporada no cliente, com TDD em `src/domain/season.test.js`.
 - Layout: 5 abas, seletor global, estado vazio de 2027, faixa de temporada encerrada, Regras no `?`.
-- Time de agentes consolidado em 6 papéis.
+- Time de 6 agentes documentado só no vault, para rodar no Orca. Specs e docs do Maestri ficaram intactos; o time Maestri continua até o Rodrigo decidir.
 - Vault atualizado e `scripts/validar-vault.mjs` executado.
 
 ## Não feito nesta sessão

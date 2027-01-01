@@ -2,9 +2,6 @@
 
 > Aprovado pelo Rodrigo em 2026-08-26. Artefatos derivados: `docs/maestri/PROMPT-ORQUESTRADOR.md`
 > (prompt de bootstrap) e `docs/maestri/README.md` (setup na UI do Maestri).
-> **Atualização 01/01/2027:** o time vigente passou a ter 6 papéis. Ver
-> [`2027-01-01-time-agentes-6-papeis.md`](2027-01-01-time-agentes-6-papeis.md).
-> Este arquivo fica como registro histórico dos 9 papéis.
 
 ## Contexto e problema
 
