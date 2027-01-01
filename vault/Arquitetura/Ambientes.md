@@ -21,7 +21,7 @@ VITE_SUPABASE_ANON="<chave anon public>"
 `src/main.jsx:7-16` limpa aspas em volta do valor, valida o formato da URL contra `^https://.+\.supabase\.co/?$` e só cria o cliente se passar. Se não passar, o app mostra *"Configure o Supabase nas variáveis..."* em vez de quebrar. Isso é bem feito.
 
 ## Deploy
-`netlify.toml` na raiz. O build gera `dist/`.
+`netlify.toml` na raiz. O build gera `dist/`. O contexto `deploy-preview` desta branch aponta `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON` para o Supabase de HML. O contexto de production não é alterado e continua no host `jxamljlenizxqijsaale`.
 
 URLs públicas de produção e de HML **não estão hardcoded** no repositório. O que existe:
 - `docs/HOMOLOGACAO.md` cita `sinuca-hml.netlify.app` como **exemplo** de site de homologação, não como URL confirmada.

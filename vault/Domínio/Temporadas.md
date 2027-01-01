@@ -25,6 +25,7 @@ Enquanto todas as partidas históricas estiverem dentro de 2026, o ranking da te
 ## Migração
 - HML: `docs/migrations/20270101_add_seasons.sql`
 - Produção (pendente de aprovação): `docs/migrations/PRODUCAO-20270101-seasons.md`
+- Correção de RLS (bancos que já aplicaram a policy antiga): `docs/migrations/20270101_fix_seasons_rls.sql`
 - Rollback: `DROP TABLE public.seasons` + revert do front
 
 Relacionado: [[Estatísticas e Ranking]] · [[Layout 2027]] · [[Modelo de Dados]]

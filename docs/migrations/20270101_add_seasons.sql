@@ -40,12 +40,16 @@ create policy "leitura publica seasons"
   on public.seasons for select
   using (true);
 
+-- Escrita só para o papel admin (AUTH-01: public.has_role). Leitura continua
+-- pública pela policy acima. gestor_partida e membro não escrevem temporadas.
+-- Quem já aplicou a versão anterior (using true) rode
+-- docs/migrations/20270101_fix_seasons_rls.sql
 drop policy if exists "escrita admin seasons" on public.seasons;
 create policy "escrita admin seasons"
   on public.seasons for all
   to authenticated
-  using (true)
-  with check (true);
+  using ((select public.has_role('admin')))
+  with check ((select public.has_role('admin')));
 
 insert into public.seasons (slug, label, starts_at, ends_at, is_current)
 values

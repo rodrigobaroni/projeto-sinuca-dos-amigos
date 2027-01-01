@@ -4,6 +4,7 @@
 
 begin;
 
+-- Vale para a policy antiga (qualquer authenticated) e para a nova (has_role admin).
 drop policy if exists "escrita admin seasons" on public.seasons;
 drop policy if exists "leitura publica seasons" on public.seasons;
 drop index if exists public.seasons_single_current_idx;

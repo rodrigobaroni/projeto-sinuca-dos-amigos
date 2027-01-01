@@ -10,8 +10,13 @@ Arquivos:
 | Arquivo | Uso |
 | --- | --- |
 | [`20270101_add_seasons.sql`](20270101_add_seasons.sql) | SQL a aplicar (HML primeiro; produção só depois do OK) |
-| [`20270101_add_seasons.PRODUCAO.sql`](20270101_add_seasons.PRODUCAO.sql) | Marcador da migração de produção, **não aplicado** |
+| [`20270101_add_seasons.PRODUCAO.sql`](20270101_add_seasons.PRODUCAO.sql) | Mesmo SQL, marcado como produção, **não aplicado** |
+| [`20270101_fix_seasons_rls.sql`](20270101_fix_seasons_rls.sql) | Correção de policy para quem já aplicou a versão anterior |
 | [`20270101_drop_seasons_rollback.sql`](20270101_drop_seasons_rollback.sql) | Rollback do banco (`DROP TABLE`) |
+
+Leitura de `seasons` é pública. Escrita exige `public.has_role('admin')` (AUTH-01).
+HML já tem `profiles`/`has_role`. Produção, em 01/01/2027, ainda não tem essa função:
+a migration de produção só pode rodar depois que AUTH-01 existir lá.
 
 ## 1. Backup completo (`pg_dump`) — obrigatório antes de qualquer SQL em produção
 
@@ -125,4 +130,4 @@ export HML_DB="postgresql://postgres:SENHA_HML@HOST_HML.supabase.co:5432/postgre
 psql "$HML_DB" -v ON_ERROR_STOP=1 -f docs/migrations/20270101_add_seasons.sql
 ```
 
-Esta sessão **não tinha** `.env.hml.local` nem URI de HML, então a migration **não foi aplicada** em homologação.
+A migration inicial de `seasons` já foi aplicada em HML. A correção de RLS, para quem aplicou a policy antiga, está em [`20270101_fix_seasons_rls.sql`](20270101_fix_seasons_rls.sql) e deve ser aplicada pelo Rodrigo. Agentes não aplicam SQL.

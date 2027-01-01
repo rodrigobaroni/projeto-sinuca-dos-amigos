@@ -387,12 +387,13 @@ create policy "escrita admin attendance"
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
+-- Depende de public.has_role (AUTH-01). Sem essa funcao a policy nao deve ser criada.
 drop policy if exists "escrita admin seasons" on public.seasons;
 create policy "escrita admin seasons"
   on public.seasons for all
   to authenticated
-  using (true)
-  with check (true);
+  using ((select public.has_role('admin')))
+  with check ((select public.has_role('admin')));
 
 -- Storage: leitura publica, escrita somente admin autenticado.
 drop policy if exists "leitura publica match clip files" on storage.objects;

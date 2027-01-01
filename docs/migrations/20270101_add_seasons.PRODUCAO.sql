@@ -42,12 +42,15 @@ create policy "leitura publica seasons"
   on public.seasons for select
   using (true);
 
+-- Escrita só para o papel admin (AUTH-01: public.has_role). Leitura pública.
+-- Produção ainda não tem public.has_role: esta migration só pode ser aplicada
+-- depois que profiles/has_role existirem. Não aplicar sem OK do Rodrigo.
 drop policy if exists "escrita admin seasons" on public.seasons;
 create policy "escrita admin seasons"
   on public.seasons for all
   to authenticated
-  using (true)
-  with check (true);
+  using ((select public.has_role('admin')))
+  with check ((select public.has_role('admin')));
 
 insert into public.seasons (slug, label, starts_at, ends_at, is_current)
 values
