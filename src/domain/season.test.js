@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { computeStats, rankedByWilson, rankedFrom } from "./stats.js";
+import { computeStats, rankedByWilson, rankedFrom, splitRankingByMinimum } from "./stats.js";
 import {
   ALL_SEASONS_SLUG,
   buildSeasons,
@@ -133,11 +133,15 @@ describe("temporadas derivadas do ano", () => {
       ["Rodrigo Baroni", 561, 288],
       ["Anderson Kchevi", 189, 238],
     ]);
-    expect(ranking2026.slice(0, 3).map((row) => [row.name, row.wins, row.losses])).toEqual([
+    const classified2026 = splitRankingByMinimum(ranking2026, finished.length);
+    expect(classified2026.minimum).toBe(98);
+    expect(classified2026.classified).toHaveLength(9);
+    expect(classified2026.classified.slice(0, 3).map((row) => [row.name, row.wins, row.losses])).toEqual([
       ["Rodrigo Baroni", 561, 288],
       ["Felipe Kchevi", 564, 378],
-      ["Ramon quaresma", 12, 3],
+      ["Rodrigo Costa", 159, 125],
     ]);
+    expect(classified2026.pending.find((row) => row.name === "Ramon quaresma")).toMatchObject({ total: 15, missing: 83 });
     expect(seasonChampion(fixture.players, finished, seasonBySlug(seasons, "2026"))).toMatchObject({ name: "Rodrigo Baroni", wins: 561 });
     expect(ranking2026.map((row) => [row.id, row.wins, row.losses, row.total]))
       .toEqual(rankingWilson.map((row) => [row.id, row.wins, row.losses, row.total]));

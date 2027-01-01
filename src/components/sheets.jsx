@@ -14,7 +14,7 @@ export function PlayerSheet({ stat, rank, playerById }) {
   if (!stat) return null;
   return (
     <>
-      <div className="sheet-player-head"><PlayerBall player={stat} size={56} /><div><div className="sheet-title">{stat.name}</div><div className="rank-sub">#{rank} no ranking</div></div></div>
+      <div className="sheet-player-head"><PlayerBall player={stat} size={56} /><div><div className="sheet-title">{stat.name}</div><div className="rank-sub">{rank ? `#${rank} no ranking` : "Em classificação"}</div></div></div>
       <div className="row2 sheet-stats">
         <div className="card"><div className="pct stat-num gold-num">{stat.wins}</div><div className="rank-sub">vitórias</div></div>
         <div className="card"><div className="pct stat-num clay-num">{stat.losses}</div><div className="rank-sub">derrotas</div></div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDoublesStats, computeStats, doublesPlayerStats, marathonRecord, rankedByWilson, rankedFrom, specialRecordCounts, wilsonLowerBound } from "./stats.js";
+import { computeDoublesStats, computeStats, doublesPlayerStats, marathonRecord, rankedByWilson, rankedFrom, rankingMinMatches, specialRecordCounts, splitRankingByMinimum, wilsonLowerBound } from "./stats.js";
 
 const players = [
   { id: "a", name: "Ana" },
@@ -191,5 +191,35 @@ describe("ranking do dia por Wilson", () => {
       expect(stat).not.toHaveProperty("wilson");
       expect(stat).not.toHaveProperty("score");
     });
+  });
+});
+
+describe("mínimo proporcional para entrar no ranking", () => {
+  it("temporada vazia ou pequena tem piso 1", () => {
+    expect(rankingMinMatches(0)).toBe(1);
+    expect(rankingMinMatches(1)).toBe(1);
+    expect(rankingMinMatches(20)).toBe(1);
+  });
+
+  it("arredonda 5% para cima", () => {
+    expect(rankingMinMatches(21)).toBe(2);
+    expect(rankingMinMatches(40)).toBe(2);
+    expect(rankingMinMatches(41)).toBe(3);
+  });
+
+  it("2026 com 1.955 partidas exige 98 jogos", () => {
+    expect(rankingMinMatches(1955)).toBe(98);
+  });
+
+  it("separa classificados de quem ainda está em classificação", () => {
+    const ranked = [
+      rec("a", "Ana", 60, 40),
+      rec("b", "Beto", 10, 5),
+      rec("c", "Caio", 0, 0),
+    ];
+    const split = splitRankingByMinimum(ranked, 1955);
+    expect(split.minimum).toBe(98);
+    expect(split.classified.map((row) => row.id)).toEqual(["a"]);
+    expect(split.pending.map((row) => [row.id, row.missing])).toEqual([["b", 83]]);
   });
 });

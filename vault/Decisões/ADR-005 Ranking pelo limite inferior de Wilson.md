@@ -28,8 +28,13 @@ Desempate, nesta ordem: maior score, mais vitórias, menos derrotas, nome. O sco
 
 `rankedFrom` continua ordenando por vitórias e serve só ao record **mais vitórias**.
 
+## Mínimo para entrar
+Na temporada e no Geral, o jogador precisa ter jogado pelo menos 5% das partidas do recorte, arredondado para cima, com piso de 1. A constante é `RANKING_MIN_MATCH_RATIO` em `src/domain/stats.js`. O mínimo é calculado na hora e acompanha o ano. Em 2026, 1.955 partidas pedem 98 jogos.
+
+Quem não atinge o mínimo aparece abaixo, em **Em classificação**, com quantas partidas faltam. Campeão e Hall só consideram classificados. O Dia de Jogatina não usa esse corte.
+
 ## Consequências
-- Em 2026, com as 1.955 partidas de HML, o campeão troca: Rodrigo Baroni (561V/288D, score 0,628) passa Felipe Kchevi (564V/378D, score 0,567).
-- Quem tem poucas partidas e taxa alta pode subir, porque o Wilson já é o critério do dia. Não há mínimo extra de jogos.
+- Em 2026, com as 1.955 partidas de HML, o campeão pelo Wilson continua Rodrigo Baroni (561V/288D).
+- Só 9 jogadores passam de 98 jogos. Ramon quaresma, com 15 jogos, fica em classificação e faltam 83.
 
 Relacionado: [[Estatísticas e Ranking]] · [[Dia de Jogatina]] · [[Temporadas]]

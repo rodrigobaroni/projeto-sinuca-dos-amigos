@@ -146,6 +146,27 @@ export function rankedByWilson(stats) {
     .map(({ stat }) => stat);
 }
 
+// Minimo para entrar no ranking da temporada e no Geral. O Dia de Jogatina
+// nao usa este corte. 5% fica numa constante so; o minimo acompanha o ano.
+export const RANKING_MIN_MATCH_RATIO = 0.05;
+
+export function rankingMinMatches(matchCount) {
+  const total = Number(matchCount) || 0;
+  return Math.max(1, Math.ceil(total * RANKING_MIN_MATCH_RATIO));
+}
+
+export function splitRankingByMinimum(ranked, matchCount) {
+  const minimum = rankingMinMatches(matchCount);
+  const played = (ranked || []).filter((row) => row.total > 0);
+  return {
+    minimum,
+    classified: played.filter((row) => row.total >= minimum),
+    pending: played
+      .filter((row) => row.total < minimum)
+      .map((row) => ({ ...row, missing: minimum - row.total })),
+  };
+}
+
 export function ballRunRecord(players, matches) {
   let best = { count: 0, playerId: null, playerName: "" };
   matches.forEach((match) => {

@@ -44,7 +44,9 @@ Em uma frase: fica na frente quem ganha com frequência e já jogou o bastante p
 ## Ranking por temporada
 O App filtra `finished` com `filterMatchesBySeason` antes de `computeStats` e ordena com `rankedByWilson`. O Geral usa o mesmo critério sobre todas as partidas. Ver [[Temporadas]].
 
-Em 2026, nas 1.955 partidas de HML, o campeão pelo Wilson é Rodrigo Baroni (561V/288D). Pelo total de vitórias, o primeiro ainda seria Felipe Kchevi (564V/378D).
+Para entrar no ranking da temporada ou do Geral, o jogador precisa de pelo menos 5% das partidas daquele recorte, arredondado para cima, com piso de 1 (`rankingMinMatches`). Quem fica abaixo aparece em **Em classificação**, com as partidas que faltam. Campeão e Hall usam só os classificados. O Dia de Jogatina não aplica esse mínimo.
+
+Em 2026, nas 1.955 partidas de HML, o mínimo é 98. O campeão continua Rodrigo Baroni (561V/288D). Só 9 jogadores se classificam.
 
 ## Ranking do dia
 `RankingView.jsx` recalcula tudo para a janela do [[Dia de Jogatina]] selecionado — `computeStats(players, periodSingles)` — e ordena com a mesma `rankedByWilson`. Sequências dentro de uma noite são sequências daquela noite.

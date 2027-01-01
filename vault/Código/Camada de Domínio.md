@@ -19,6 +19,7 @@ tags: [código, domínio]
 | `computeStats` | wins, losses, pct, curStreak, bestStreak, history | só 1x1 |
 | `rankedFrom` | ordena por wins → pct → menos losses → nome; só o record mais vitórias | — |
 | `wilsonLowerBound` / `rankedByWilson` | limite inferior de Wilson, z=1,96; ranking do dia, da temporada e Geral | 1x1 e 2x2 |
+| `rankingMinMatches` / `splitRankingByMinimum` | mínimo de 5% das partidas do recorte, piso 1; temporada e Geral | 1x1 e 2x2 |
 | `computeDoublesStats` | ranking de duplas por `teamKey` | só 2x2 |
 | `doublesPlayerStats` | rendimento por parceiro | só 2x2 |
 | `h2hRecords` | clássico, freguês, carrasco | só 1x1 |

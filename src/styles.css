@@ -224,6 +224,7 @@ header{
 .general-kpis div{background:var(--felt-900);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px;text-align:center;min-width:0}
 .general-kpis strong{display:block;font-family:'Anton';font-size:25px;line-height:1;color:var(--gold);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .general-kpis span{display:block;margin-top:4px;font-family:'Space Mono';font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:1px}
+.rank-pending-mark{display:grid;place-items:center;width:46px;color:var(--muted);font-family:'Anton';font-size:22px}
 .rank-row-large{
   display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;
   min-height:126px;padding:16px;background:linear-gradient(105deg,rgba(21,82,59,.95),rgba(7,39,28,.78));
